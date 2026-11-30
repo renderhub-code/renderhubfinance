@@ -20,6 +20,10 @@ export interface Recurso {
   empresas: Escopo[];
   /** O que "Editar" libera, para a tela de acessos. */
   edita?: string;
+  /** Só "Sem acesso" ou "Editar" (não existe "Ver"). */
+  binario?: boolean;
+  /** Só administradores do render.os concedem esta aba. */
+  soAdmin?: boolean;
 }
 
 export const TODAS: CompanyId[] = GROUP_COMPANIES.map((c) => c.id);
@@ -55,6 +59,9 @@ export const RECURSOS: Recurso[] = [
   { key: "rh.pj", label: "Contratos PJ", modulo: "RH", empresas: TODAS, edita: "cadastrar e renovar contratos" },
   { key: "rh.documentos", label: "Documentos e prazos", modulo: "RH", empresas: TODAS, edita: "controles e vencimentos" },
 
+  { key: "pes.gestor", label: "Gestor da marca", modulo: "Gestão de pessoas", empresas: TODAS, binario: true, soAdmin: true,
+    edita: "libera acessos, cria contas e define senhas provisórias das pessoas desta marca" },
+
   { key: "ia.visao", label: "Visão geral", modulo: "IA", empresas: ["grupo"] },
   { key: "ia.entregas", label: "Entregas", modulo: "IA", empresas: ["grupo"], edita: "entregas e diário" },
   { key: "ia.empresas", label: "Por marca", modulo: "IA", empresas: ["grupo"] },
@@ -62,5 +69,12 @@ export const RECURSOS: Recurso[] = [
 ];
 
 export const recursosDe = (escopo: Escopo) => RECURSOS.filter((r) => r.empresas.includes(escopo));
+
+/** Aba que dá o papel de gestor da marca (ver drizzle/migrations/0012_gestor_de_marca.sql). */
+export const RECURSO_GESTOR = "pes.gestor";
+
+/** Marcas em que a pessoa é gestora (Editar em pes.gestor). */
+export const marcasGeridas = (rows: AcessoRow[]): CompanyId[] =>
+  rows.filter((r) => r.recurso === RECURSO_GESTOR && r.nivel === 2 && (TODAS as string[]).includes(r.empresa)).map((r) => r.empresa as CompanyId);
 
 export interface AcessoRow { empresa: string; recurso: string; nivel: Nivel }

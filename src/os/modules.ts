@@ -148,8 +148,9 @@ export const MODULES: OsModule[] = [
       { to: "/rh/aso", label: "Saúde ocupacional", icon: HeartPulse, perm: "rh.aso" },
       { to: "/rh/pj", label: "Contratos PJ", icon: FileSignature, perm: "rh.pj" },
       { to: "/rh/documentos", label: "Documentos e prazos", icon: FolderClock, perm: "rh.documentos" },
-      { to: "/pessoas/usuarios", label: "Usuários", icon: UserCog, adminOnly: true },
-      { to: "/pessoas/acessos", label: "Acessos", icon: ShieldCheck, adminOnly: true },
+      // Administradores e gestores de marca (pes.gestor); o gestor só mexe nas pessoas da sua marca.
+      { to: "/pessoas/usuarios", label: "Usuários", icon: UserCog, perm: "pes.gestor" },
+      { to: "/pessoas/acessos", label: "Acessos", icon: ShieldCheck, perm: "pes.gestor" },
     ],
   },
 ];

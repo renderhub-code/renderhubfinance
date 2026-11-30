@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import type { WorkspaceId } from "./companies";
-import { TODAS, type AcessoRow, type Escopo, type Nivel } from "./recursos";
+import { TODAS, marcasGeridas, type AcessoRow, type Escopo, type Nivel } from "./recursos";
+import type { CompanyId } from "./companies";
 import { getHub, useHubStore } from "@/lib/hub-store";
 
 export * from "./recursos";
@@ -63,14 +64,18 @@ export function useOs() {
     if (loading || admin) return 2;
     return (mapa.get(`${empresa}|${recurso}`) ?? 0) as Nivel;
   }
-  /** Workspace "grupo" no financeiro e no RH = vale se alguma empresa tiver a aba. */
+  /** Workspace "grupo" no financeiro, no RH e na gestão de pessoas = vale se alguma empresa tiver a aba. */
   function nivelNo(workspace: WorkspaceId, recurso: string): Nivel {
-    if (workspace !== "grupo" || !(recurso.startsWith("fin.") || recurso.startsWith("rh."))) return nivel(workspace as Escopo, recurso);
+    if (workspace !== "grupo" || !/^(fin|rh|pes)\./.test(recurso)) return nivel(workspace as Escopo, recurso);
     return Math.max(0, ...TODAS.map((c) => nivel(c, recurso))) as Nivel;
   }
+  /** Marcas em que a pessoa é gestora (libera acessos e senhas das pessoas de lá). Administrador: todas. */
+  const gestorDe: CompanyId[] = admin ? [...TODAS] : marcasGeridas(q.data?.rows ?? []);
   return {
     loading,
     admin,
+    gestorDe,
+    gestor: admin || gestorDe.length > 0,
     nivel,
     nivelNo,
     pode: (empresa: WorkspaceId, recurso: string, min: Nivel = 1) => nivelNo(empresa, recurso) >= min,

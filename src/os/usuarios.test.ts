@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acessosDaSelecao, definirSenhaSchema, modulosSemTela, resumoDoAcesso, selecaoDosAcessos, situacaoDaConta } from "./usuarios";
+import { acessosDaSelecao, acessosDaSelecaoNoEscopo, definirSenhaSchema, gerivelPorGestor, modulosSemTela, resumoDoAcesso, selecaoDosAcessos, situacaoDaConta } from "./usuarios";
 
 const id = "4ff84eef-6f0e-4c2b-bf20-cf741142db6b";
 
@@ -64,4 +64,27 @@ test("seleção salva volta marcada ao reabrir a janela", () => {
   assert.equal(resumoDoAcesso(false, gravar), "Union Contadores · Operacional");
   assert.equal(resumoDoAcesso(false, []), "Sem acesso");
   assert.equal(resumoDoAcesso(true, []), "Administrador");
+});
+
+test("gestor da Union só troca a senha de quem trabalha apenas na Union", () => {
+  const union = { empresa: "union", recurso: "con.painel", nivel: 2 as const };
+  const fin = { empresa: "render", recurso: "fin.dashboard", nivel: 1 as const };
+  assert.equal(gerivelPorGestor(["union"], { admin: false, cliente: false, acessos: [union] }), true);
+  assert.equal(gerivelPorGestor(["union"], { admin: false, cliente: false, acessos: [] }), true);
+  assert.equal(gerivelPorGestor(["union"], { admin: false, cliente: false, acessos: [union, fin] }), false);
+  assert.equal(gerivelPorGestor(["union"], { admin: true, cliente: false, acessos: [union] }), false);
+  assert.equal(gerivelPorGestor(["union"], { admin: false, cliente: true, acessos: [] }), false);
+});
+
+test("gestor não mexe em outras marcas, na IA nem na aba de gestor", () => {
+  const atuais = [
+    { empresa: "render", recurso: "fin.dashboard", nivel: 2 as const },
+    { empresa: "grupo", recurso: "ia.visao", nivel: 1 as const },
+    { empresa: "union", recurso: "pes.gestor", nivel: 2 as const },
+    { empresa: "union", recurso: "con.painel", nivel: 1 as const },
+  ];
+  // Desmarca tudo: só o acesso comum da Union sai.
+  const { gravar, remover } = acessosDaSelecaoNoEscopo(atuais, { marcas: ["render"], modulos: { ...vazio, IA: "sim" } }, ["union"]);
+  assert.deepEqual(gravar, []);
+  assert.deepEqual(remover, [{ empresa: "union", recurso: "con.painel" }]);
 });

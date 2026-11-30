@@ -15,7 +15,7 @@ import { Notice } from "@/components/comex/ui";
 import { WorkspaceAvatar } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { GROUP_OPERATIONS, companiesByOperation, getCompany } from "@/os/companies";
+import { GROUP_OPERATIONS, companiesByOperation, getCompany, type CompanyId } from "@/os/companies";
 import { adb, NIVEL_LABEL, PERFIS, recursosDe, useOs, type Escopo, type Nivel } from "@/os/acessos";
 import { cn } from "@/lib/utils";
 
@@ -41,11 +41,12 @@ const mapaDe = (u: Usuario): Mapa => Object.fromEntries(u.acessos.map((a) => [ch
 function Acessos() {
   const os = useOs();
   if (os.loading) return <div className="grid min-h-[40vh] place-items-center text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>;
-  if (!os.admin) return <Notice icon={Lock} title="Somente administradores do render.os gerenciam acessos">Peça a um administrador para ajustar o seu acesso.</Notice>;
-  return <Lista />;
+  if (!os.gestor) return <Notice icon={Lock} title="Somente administradores do render.os e gestores de marca gerenciam acessos">Peça a um administrador para ajustar o seu acesso.</Notice>;
+  return <Lista escopo={os.admin ? undefined : os.gestorDe} />;
 }
 
-function Lista() {
+/** `escopo` = marcas do gestor; sem escopo, administrador (tudo). */
+function Lista({ escopo }: { escopo?: CompanyId[] }) {
   const { user } = useAuth();
   const q = useQuery({
     queryKey: ["pessoas", "acessos"],
@@ -72,14 +73,17 @@ function Lista() {
 
   return (
     <div className="mx-auto max-w-[1200px]">
-      <PageHeader eyebrow="Pessoas" title="Acessos" description="O que cada pessoa vê e edita, por operação, marca e aba. Conta nova entra sem acesso." />
+      <PageHeader eyebrow="Pessoas" title="Acessos"
+        description={escopo
+          ? `O que cada pessoa vê e edita em ${escopo.map((e) => getCompany(e)?.name ?? e).join(", ")}, aba por aba. Você vê quem já está na sua marca e quem ainda não tem acesso.`
+          : "O que cada pessoa vê e edita, por operação, marca e aba. Conta nova entra sem acesso."} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-72">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou e-mail…" className="pl-8" />
         </div>
-        {([["todos", "Todos"], ["sem", `Sem acesso${pendentes ? ` (${pendentes})` : ""}`], ["admin", "Administradores"], ["clientes", "Clientes do portal"]] as const).map(([k, l]) => (
+        {([["todos", "Todos"], ["sem", `Sem acesso${pendentes ? ` (${pendentes})` : ""}`], ["admin", "Administradores"], ["clientes", "Clientes do portal"]] as const).filter(([k]) => !escopo || k === "todos" || k === "sem").map(([k, l]) => (
           <button key={k} type="button" onClick={() => setFiltro(k)}
             className={cn("rounded-full border px-3 py-1 text-xs font-medium", filtro === k ? "border-foreground bg-foreground text-background" : "bg-background text-muted-foreground hover:text-foreground")}>{l}</button>
         ))}
@@ -114,7 +118,7 @@ function Lista() {
       </div>
 
       {aberto && (
-        <Editor key={aberto.id} u={aberto} souEu={aberto.id === user?.id} todos={usuarios}
+        <Editor key={aberto.id} u={aberto} souEu={aberto.id === user?.id} todos={usuarios} escopo={escopo}
           onClose={() => setAberto(null)} onSaved={() => { setAberto(null); void q.refetch(); }} />
       )}
     </div>
@@ -144,14 +148,18 @@ function Resumo({ u }: { u: Usuario }) {
   );
 }
 
-function Editor({ u, souEu, todos, onClose, onSaved }: {
-  u: Usuario; souEu: boolean; todos: Usuario[]; onClose: () => void; onSaved: () => void;
+function Editor({ u, souEu, todos, escopo, onClose, onSaved }: {
+  u: Usuario; souEu: boolean; todos: Usuario[]; escopo?: CompanyId[]; onClose: () => void; onSaved: () => void;
 }) {
+  // Gestor: só as marcas dele, sem a IA do grupo e sem a aba de gestor (essa só o administrador concede).
+  const grupos = escopo
+    ? GRUPOS_ESCOPO.map((g) => ({ ...g, escopos: g.escopos.filter((e) => e.id !== "grupo" && (escopo as string[]).includes(e.id)) })).filter((g) => g.escopos.length)
+    : GRUPOS_ESCOPO;
   const qc = useQueryClient();
   const original = useMemo(() => mapaDe(u), [u]);
   const [mapa, setMapa] = useState<Mapa>(original);
   const [admin, setAdmin] = useState(u.admin);
-  const [escopo, setEscopo] = useState<Escopo>(() => (u.acessos[0]?.empresa as Escopo) ?? "render");
+  const [aba, setAba] = useState<Escopo>(() => (u.acessos[0]?.empresa as Escopo) ?? escopo?.[0] ?? "render");
   const [salvando, setSalvando] = useState(false);
 
   const nivel = (e: Escopo, r: string): Nivel => mapa[chave(e, r)] ?? 0;
@@ -161,29 +169,31 @@ function Editor({ u, souEu, todos, onClose, onSaved }: {
     return x;
   });
   const contagem = (e: Escopo) => recursosDe(e).filter((r) => nivel(e, r.key) > 0).length;
-  const recursos = recursosDe(escopo);
+  const recursos = recursosDe(aba).filter((r) => !escopo || !r.soAdmin);
   const modulos = [...new Set(recursos.map((r) => r.modulo))];
-  const perfis = PERFIS.filter((p) => p.escopos.includes(escopo));
+  const perfis = PERFIS.filter((p) => p.escopos.includes(aba));
 
   function aplicarPerfil(niveis: Record<string, Nivel>) {
     setMapa((m) => {
       const x = { ...m };
-      for (const r of recursos) delete x[chave(escopo, r.key)];
-      for (const [r, n] of Object.entries(niveis)) if (n > 0 && recursos.some((y) => y.key === r)) x[chave(escopo, r)] = n;
+      for (const r of recursos) delete x[chave(aba, r.key)];
+      for (const [r, n] of Object.entries(niveis)) if (n > 0 && recursos.some((y) => y.key === r)) x[chave(aba, r)] = n;
       return x;
     });
   }
   function todaColuna(n: Nivel) {
     setMapa((m) => {
       const x = { ...m };
-      for (const r of recursos) { if (n === 0) delete x[chave(escopo, r.key)]; else x[chave(escopo, r.key)] = n; }
+      for (const r of recursos) { if (n === 0) delete x[chave(aba, r.key)]; else x[chave(aba, r.key)] = n; }
       return x;
     });
   }
   function copiarDe(id: string) {
     const outro = todos.find((x) => x.id === id);
     if (!outro) return;
-    setMapa(mapaDe(outro));
+    // Gestor não concede nem retira a aba de gestor: ela fica como estava.
+    const fixas = escopo ? Object.entries(original).filter(([k]) => k.endsWith("|pes.gestor")) : [];
+    setMapa({ ...Object.fromEntries(Object.entries(mapaDe(outro)).filter(([k]) => !escopo || !k.endsWith("|pes.gestor"))), ...Object.fromEntries(fixas) });
     toast.message(`Acessos de ${outro.nome} copiados. Revise e salve.`);
   }
 
@@ -233,19 +243,19 @@ function Editor({ u, souEu, todos, onClose, onSaved }: {
         </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-          <label className="flex items-start justify-between gap-4 rounded-xl border p-4">
+          {!escopo && <label className="flex items-start justify-between gap-4 rounded-xl border p-4">
             <span>
               <span className="flex items-center gap-1.5 text-sm font-semibold"><Crown className="h-4 w-4 text-blue-600" />Administrador do render.os</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">Vê e edita tudo, em todas as operações e marcas, e gerencia os acessos das pessoas.</span>
             </span>
             <Switch checked={admin} onCheckedChange={setAdmin} disabled={souEu && u.admin} />
-          </label>
+          </label>}
 
           {admin ? (
             <p className="mt-6 text-center text-sm text-muted-foreground">Administradores têm acesso total; as abas abaixo não se aplicam.</p>
           ) : (
             <>
-              <div className="mt-5 flex items-center justify-between gap-3">
+              <div className={cn("flex items-center justify-between gap-3", !escopo && "mt-5")}>
                 <h3 className="text-sm font-semibold">Por operação e marca</h3>
                 <Select onValueChange={copiarDe}>
                   <SelectTrigger className="h-8 w-56 text-xs"><Copy className="mr-1.5 h-3.5 w-3.5" /><SelectValue placeholder="Copiar acessos de…" /></SelectTrigger>
@@ -256,19 +266,19 @@ function Editor({ u, souEu, todos, onClose, onSaved }: {
               </div>
 
               <div className="mt-3 grid gap-x-5 gap-y-3 sm:grid-cols-2">
-                {GRUPOS_ESCOPO.map((g) => (
+                {grupos.map((g) => (
                 <div key={g.nome}>
                 <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{g.nome}</div>
                 <div className="flex flex-wrap gap-1.5">
                 {g.escopos.map((e) => {
                   const n = contagem(e.id);
                   return (
-                    <button key={e.id} type="button" onClick={() => setEscopo(e.id)}
+                    <button key={e.id} type="button" onClick={() => setAba(e.id)}
                       className={cn("flex items-center gap-2 rounded-lg border py-1 pl-1 pr-2.5 text-xs transition",
-                        escopo === e.id ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted/50")}>
+                        aba === e.id ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted/50")}>
                       {e.id === "grupo" ? <span className="grid h-7 w-7 place-items-center rounded-md bg-violet-100 text-violet-700"><Sparkles className="h-3.5 w-3.5" /></span> : <WorkspaceAvatar id={e.id} small />}
                       <span className="font-medium">{e.nome}</span>
-                      {n > 0 && <span className={cn("rounded-full px-1.5 text-[10px] font-semibold", escopo === e.id ? "bg-background/20" : "bg-muted")}>{n}</span>}
+                      {n > 0 && <span className={cn("rounded-full px-1.5 text-[10px] font-semibold", aba === e.id ? "bg-background/20" : "bg-muted")}>{n}</span>}
                     </button>
                   );
                 })}
@@ -311,7 +321,7 @@ function Editor({ u, souEu, todos, onClose, onSaved }: {
                             <div className="text-sm font-medium">{r.label}</div>
                             {r.edita && <div className="text-[11px] text-muted-foreground">Editar: {r.edita}</div>}
                           </div>
-                          <Nivelador value={nivel(escopo, r.key)} onChange={(n) => setNivel(escopo, r.key, n)} />
+                          <Nivelador binario={r.binario} value={nivel(aba, r.key)} onChange={(n) => setNivel(aba, r.key, n)} />
                         </li>
                       ))}
                     </ul>
@@ -320,7 +330,7 @@ function Editor({ u, souEu, todos, onClose, onSaved }: {
               </div>
               <p className="mt-3 text-[11px] text-muted-foreground">
                 Na visão “Grupo Render Hub” do financeiro, a pessoa vê o consolidado só das marcas em que tem a aba.
-                {escopo === "union" && " No Operacional da Union, setor e papel (quem vê quais atividades) continuam em Operacional › Equipe."}
+                {aba === "union" && " No Operacional da Union, setor e papel (quem vê quais atividades) continuam em Operacional › Equipe."}
               </p>
             </>
           )}
@@ -341,11 +351,11 @@ function Editor({ u, souEu, todos, onClose, onSaved }: {
 }
 
 /** Sem acesso · Ver · Editar */
-function Nivelador({ value, onChange }: { value: Nivel; onChange: (n: Nivel) => void }) {
+function Nivelador({ value, onChange, binario }: { value: Nivel; onChange: (n: Nivel) => void; binario?: boolean }) {
   const tom: Record<Nivel, string> = { 0: "bg-background text-foreground shadow-sm", 1: "bg-sky-600 text-white shadow-sm", 2: "bg-emerald-600 text-white shadow-sm" };
   return (
     <div className="inline-flex shrink-0 rounded-lg bg-muted p-0.5" role="radiogroup">
-      {([0, 1, 2] as Nivel[]).map((n) => (
+      {((binario ? [0, 2] : [0, 1, 2]) as Nivel[]).map((n) => (
         <button key={n} type="button" role="radio" aria-checked={value === n} onClick={() => onChange(n)}
           className={cn("rounded-md px-2.5 py-1 text-xs font-medium transition", value === n ? tom[n] : "text-muted-foreground hover:text-foreground")}>
           {NIVEL_LABEL[n]}

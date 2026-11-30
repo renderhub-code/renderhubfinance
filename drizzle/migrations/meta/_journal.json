@@ -85,6 +85,13 @@
       "when": 1796063317166,
       "tag": "0011_notas_pessoais",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796063916334,
+      "tag": "0012_gestor_de_marca",
+      "breakpoints": true
     }
   ]
 }

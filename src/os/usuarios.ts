@@ -31,8 +31,19 @@ export interface UsuarioConta {
   senha_provisoria: boolean;
   /** Administrador do render.os: vê e edita tudo. */
   admin: boolean;
-  /** Telas liberadas (mesma base da aba Acessos). */
+  /** Telas liberadas (mesma base da aba Acessos). Para o gestor, só as das marcas dele. */
   acessos: AcessoRow[];
+  /** Quem pede pode trocar a senha desta conta (gestor: só quem trabalha apenas nas marcas dele). */
+  gerivel: boolean;
+}
+
+/**
+ * Gestor de marca só mexe na conta (senha) de quem não é administrador nem cliente do portal
+ * e não tem acesso a nada fora das marcas que ele gerencia — senão poderia entrar em outras marcas.
+ */
+export function gerivelPorGestor(marcas: CompanyId[], alvo: { admin: boolean; cliente: boolean; acessos: AcessoRow[] }): boolean {
+  if (alvo.admin || alvo.cliente) return false;
+  return alvo.acessos.every((a) => (marcas as string[]).includes(a.empresa));
 }
 
 /** Situação mostrada na aba Usuários. */
@@ -123,6 +134,16 @@ export function acessosDaSelecao(atuais: AcessoRow[], sel: SelecaoAcesso): { gra
     }
   }
   return { gravar, remover };
+}
+
+/**
+ * Versão do gestor: só considera e altera as marcas que ele gerencia, nunca a IA do grupo
+ * nem a aba de gestor. Acessos em outras marcas ficam como estão.
+ */
+export function acessosDaSelecaoNoEscopo(atuais: AcessoRow[], sel: SelecaoAcesso, escopo: CompanyId[]) {
+  const dentro = atuais.filter((a) => (escopo as string[]).includes(a.empresa) && a.recurso !== "pes.gestor");
+  const selecao: SelecaoAcesso = { marcas: sel.marcas.filter((m) => escopo.includes(m)), modulos: { ...sel.modulos, IA: "nao" } };
+  return acessosDaSelecao(dentro, selecao);
 }
 
 /** Módulos marcados que não têm nenhuma tela nas marcas marcadas (ex.: Operacional fora da Union e da Render Comex). */
