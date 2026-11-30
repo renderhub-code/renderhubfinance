@@ -3,7 +3,7 @@ import {
   House, Wallet, ShoppingBag, Users, Settings,
   LayoutDashboard, ArrowLeftRight, FlaskConical, ListTree, Building2, PlugZap, LineChart,
   Workflow, ListChecks, UsersRound, Tags, FileSpreadsheet, Database, Sparkles, Rocket, GraduationCap, Ship, ShieldCheck,
-  Gauge, Calculator, CalendarDays, PiggyBank, BadgeDollarSign, Grid3x3, HeartPulse, FileSignature, FolderClock, UserCog,
+  Gauge, Calculator, CalendarDays, PiggyBank, BadgeDollarSign, Grid3x3, HeartPulse, FileSignature, FolderClock, UserCog, StickyNote,
 } from "lucide-react";
 import type { WorkspaceId } from "./companies";
 import type { Escopo } from "./acessos";
@@ -55,6 +55,16 @@ export const MODULES: OsModule[] = [
     status: "live",
     home: "/inicio",
     items: [{ to: "/inicio", label: "Visão geral", icon: LayoutDashboard }],
+  },
+  {
+    // Pessoal: cada pessoa vê só as próprias notas (RLS por user_id), por isso não tem `perm`.
+    id: "notas",
+    label: "Notas",
+    description: "Suas anotações e checklists de tarefas pessoais.",
+    icon: StickyNote,
+    status: "live",
+    home: "/notas",
+    items: [{ to: "/notas", label: "Minhas notas", icon: StickyNote }],
   },
   {
     id: "financeiro",

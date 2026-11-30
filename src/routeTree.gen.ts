@@ -19,6 +19,7 @@ import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authentic
 import { Route as AuthenticatedFluxoDeCaixaRouteImport } from './routes/_authenticated/fluxo-de-caixa'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedLancamentosRouteImport } from './routes/_authenticated/lancamentos'
+import { Route as AuthenticatedNotasRouteImport } from './routes/_authenticated/notas'
 import { Route as AuthenticatedPlanoDeContasRouteImport } from './routes/_authenticated/plano-de-contas'
 import { Route as AuthenticatedSimulacoesRouteImport } from './routes/_authenticated/simulacoes'
 import { Route as AgendarCodigoRouteImport } from './routes/agendar.$codigo'
@@ -109,6 +110,11 @@ const AuthenticatedLancamentosRoute =
     path: '/lancamentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedNotasRoute = AuthenticatedNotasRouteImport.update({
+  id: '/notas',
+  path: '/notas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPlanoDeContasRoute =
   AuthenticatedPlanoDeContasRouteImport.update({
     id: '/plano-de-contas',
@@ -328,6 +334,7 @@ export interface FileRoutesByFullPath {
   '/fluxo-de-caixa': typeof AuthenticatedFluxoDeCaixaRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/lancamentos': typeof AuthenticatedLancamentosRouteWithChildren
+  '/notas': typeof AuthenticatedNotasRoute
   '/plano-de-contas': typeof AuthenticatedPlanoDeContasRoute
   '/simulacoes': typeof AuthenticatedSimulacoesRouteWithChildren
   '/agendar/$codigo': typeof AgendarCodigoRoute
@@ -376,6 +383,7 @@ export interface FileRoutesByTo {
   '/fluxo-de-caixa': typeof AuthenticatedFluxoDeCaixaRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/lancamentos': typeof AuthenticatedLancamentosRouteWithChildren
+  '/notas': typeof AuthenticatedNotasRoute
   '/plano-de-contas': typeof AuthenticatedPlanoDeContasRoute
   '/simulacoes': typeof AuthenticatedSimulacoesRouteWithChildren
   '/agendar/$codigo': typeof AgendarCodigoRoute
@@ -426,6 +434,7 @@ export interface FileRoutesById {
   '/_authenticated/fluxo-de-caixa': typeof AuthenticatedFluxoDeCaixaRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/lancamentos': typeof AuthenticatedLancamentosRouteWithChildren
+  '/_authenticated/notas': typeof AuthenticatedNotasRoute
   '/_authenticated/plano-de-contas': typeof AuthenticatedPlanoDeContasRoute
   '/_authenticated/simulacoes': typeof AuthenticatedSimulacoesRouteWithChildren
   '/agendar/$codigo': typeof AgendarCodigoRoute
@@ -476,6 +485,7 @@ export interface FileRouteTypes {
     | '/fluxo-de-caixa'
     | '/inicio'
     | '/lancamentos'
+    | '/notas'
     | '/plano-de-contas'
     | '/simulacoes'
     | '/agendar/$codigo'
@@ -524,6 +534,7 @@ export interface FileRouteTypes {
     | '/fluxo-de-caixa'
     | '/inicio'
     | '/lancamentos'
+    | '/notas'
     | '/plano-de-contas'
     | '/simulacoes'
     | '/agendar/$codigo'
@@ -573,6 +584,7 @@ export interface FileRouteTypes {
     | '/_authenticated/fluxo-de-caixa'
     | '/_authenticated/inicio'
     | '/_authenticated/lancamentos'
+    | '/_authenticated/notas'
     | '/_authenticated/plano-de-contas'
     | '/_authenticated/simulacoes'
     | '/agendar/$codigo'
@@ -692,6 +704,13 @@ declare module '@tanstack/react-router' {
       path: '/lancamentos'
       fullPath: '/lancamentos'
       preLoaderRoute: typeof AuthenticatedLancamentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/notas': {
+      id: '/_authenticated/notas'
+      path: '/notas'
+      fullPath: '/notas'
+      preLoaderRoute: typeof AuthenticatedNotasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/plano-de-contas': {
@@ -992,6 +1011,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFluxoDeCaixaRoute: typeof AuthenticatedFluxoDeCaixaRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedLancamentosRoute: typeof AuthenticatedLancamentosRouteWithChildren
+  AuthenticatedNotasRoute: typeof AuthenticatedNotasRoute
   AuthenticatedPlanoDeContasRoute: typeof AuthenticatedPlanoDeContasRoute
   AuthenticatedSimulacoesRoute: typeof AuthenticatedSimulacoesRouteWithChildren
   AuthenticatedComexClientesRoute: typeof AuthenticatedComexClientesRoute
@@ -1033,6 +1053,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFluxoDeCaixaRoute: AuthenticatedFluxoDeCaixaRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedLancamentosRoute: AuthenticatedLancamentosRouteWithChildren,
+  AuthenticatedNotasRoute: AuthenticatedNotasRoute,
   AuthenticatedPlanoDeContasRoute: AuthenticatedPlanoDeContasRoute,
   AuthenticatedSimulacoesRoute: AuthenticatedSimulacoesRouteWithChildren,
   AuthenticatedComexClientesRoute: AuthenticatedComexClientesRoute,
