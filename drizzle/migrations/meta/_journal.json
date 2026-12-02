@@ -92,6 +92,13 @@
       "when": 1796063916334,
       "tag": "0012_gestor_de_marca",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796182948904,
+      "tag": "0013_ia_funcionalidades",
+      "breakpoints": true
     }
   ]
 }
