@@ -1,5 +1,9 @@
 # Correção do Fluxo de Caixa
 
+## Atualizações do financeiro externo
+
+- [ ] Comparar e copiar as atualizações financeiras do hub-finance-master, preservando o render.os — bloqueado: link do GitHub retorna 404 e não há projeto correspondente acessível; aguardando ZIP atualizado do usuário.
+
 - [x] Mostrar endpoints e campos atuais e futuros antes de alterar o cálculo.
 - [x] Aprovar a mudança das fontes e dos cálculos apresentada no plano.
 - [x] Importar baixas reais e parciais; previsto pelo vencimento e saldo em aberto.

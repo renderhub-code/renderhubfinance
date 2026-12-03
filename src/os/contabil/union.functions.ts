@@ -60,7 +60,7 @@ export const importUnionChunk = createServerFn({ method: "POST" })
     if (authError || !allowed) throw new Error("Somente administradores da contabilidade podem importar as bases.");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const rows = data.rows.map((r) => sanitizeUnionRow(data.base, r));
-    const archive: { base: string; registro_id: string; destino_id: string | null; dados: Json }[] = [];
+    const archive: { base: string; registro_id: string; destino_id: string | null; dados: NonNullable<Json> }[] = [];
     const [sectorResult, categoryResult, identityResult] = await Promise.all([
       db.from("contabil_bases_union").select("registro_id,destino_id").eq("base", "setores"),
       db.from("contabil_bases_union").select("registro_id,destino_id").eq("base", "categorias_atividade"),
