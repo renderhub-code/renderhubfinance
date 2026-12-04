@@ -1,12 +1,20 @@
-import { useState, Fragment, type CSSProperties } from "react";
-import { Plus, Minus, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+import { useMemo, useState, Fragment, type CSSProperties } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Plus, Minus, ChevronsDownUp, ChevronsUpDown, Settings2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
+import { useCompanyStore } from "@/lib/company-store";
+import { useFinEdit } from "@/os/acessos";
+import { useOpeningBalance } from "@/lib/cashflow-queries";
 import { MatrixSkeleton } from "@/components/skeletons";
 import { useCashFlow } from "@/lib/forecast";
 import { useFinancialStore } from "@/lib/financial-store";
 import { useCompanies } from "@/lib/queries";
-import { deltaOf, type PR } from "@/lib/cashflow-blocks";
+import { deltaOf, parseBRL, withOpeningBalance, type PR } from "@/lib/cashflow-blocks";
 import {
   ResponsiveContainer, ComposedChart, Bar, Line, Area, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from "recharts";
@@ -141,8 +149,37 @@ function Kpi({ label, color, realized, expected, hint, valueColor }: { label: st
 }
 
 export function FluxoCaixaPadrao() {
-  const { blocks, other, hasOther, variation, opening, closing, byCompany, year, isLoading } = useCashFlow();
+  const { blocks, other, hasOther, variation, byCompany, year, isLoading: cfLoading } = useCashFlow();
   const { data: companies } = useCompanies();
+  const companyId = useCompanyStore((s) => s.activeCompanyId);
+  const canEdit = useFinEdit("fin.fluxo");
+  const queryClient = useQueryClient();
+  // O caixa da Nortrip (Bling) tem tela própria e não entra no fluxo Padrão; o saldo inicial dela também não.
+  const excludeIds = useMemo(
+    () => (companies ?? []).filter((c) => c.slug === "use-noronha").map((c) => c.id),
+    [companies],
+  );
+  const { data: initial, isLoading: openingLoading } = useOpeningBalance(companyId, year, excludeIds);
+  const { opening, closing } = useMemo(() => withOpeningBalance(variation, initial ?? 0), [variation, initial]);
+  const isLoading = cfLoading || openingLoading;
+  const [editOpening, setEditOpening] = useState(false);
+  const [openingInput, setOpeningInput] = useState("");
+  const saveOpening = useMutation({
+    mutationFn: async () => {
+      const amount = parseBRL(openingInput);
+      if (!companyId || amount === null) throw new Error("Informe um saldo válido.");
+      const { error } = await supabase
+        .from("cashflow_opening_balances")
+        .upsert({ company_id: companyId, year, amount, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setEditOpening(false);
+      queryClient.invalidateQueries({ queryKey: ["cashflow_opening_balance"] });
+      toast.success("Saldo inicial salvo.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const coName = new Map((companies ?? []).map((c) => [c.id, c.name]));
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const allGroups = blocks.flatMap((b) => b.groups.map((g) => g.code));
@@ -198,10 +235,35 @@ export function FluxoCaixaPadrao() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Fluxo de Caixa</h1>
-        <p className="text-sm text-muted-foreground">Relatório gerencial — previsto x realizado de {year}.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Fluxo de Caixa</h1>
+          <p className="text-sm text-muted-foreground">Relatório gerencial — previsto x realizado de {year}.</p>
+          {!openingLoading && initial == null && (
+            <p className="text-xs text-muted-foreground mt-1">Saldo inicial de 01/01/{year} não informado: o saldo parte de zero.</p>
+          )}
+        </div>
+        {companyId && canEdit && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setOpeningInput(initial == null ? "" : initial.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+              setEditOpening(true);
+            }}
+          >
+            <Settings2 className="size-4 mr-2" />Saldo inicial
+          </Button>
+        )}
       </div>
+      <Dialog open={editOpening} onOpenChange={setEditOpening}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Saldo inicial em caixa — 01/01/{year}</DialogTitle></DialogHeader>
+          <label htmlFor="padrao-cash-opening" className="text-sm">Saldo em reais (ex.: 119.444,10)</label>
+          <Input id="padrao-cash-opening" inputMode="decimal" value={openingInput} onChange={(e) => setOpeningInput(e.target.value)} />
+          <Button onClick={() => saveOpening.mutate()} disabled={saveOpening.isPending}>Salvar saldo</Button>
+        </DialogContent>
+      </Dialog>
 
       {!isLoading && (
         <>
