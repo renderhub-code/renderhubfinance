@@ -2,7 +2,7 @@
 
 ## Atualizações do financeiro externo
 
-- [ ] Comparar e copiar as atualizações financeiras do hub-finance-master, preservando o render.os — bloqueado: link do GitHub retorna 404 e não há projeto correspondente acessível; aguardando ZIP atualizado do usuário.
+- [ ] Comparar e copiar as atualizações financeiras do hub-finance-master, preservando o render.os — bloqueado: o GitHub autorizado como renderhub-code retorna 404 para syerrodrigues-coder/hub-finance-master; o repositório não consta entre os seis acessíveis. Depende de conceder acesso de leitura a renderhub-code ou enviar o ZIP atualizado.
 
 - [x] Mostrar endpoints e campos atuais e futuros antes de alterar o cálculo.
 - [x] Aprovar a mudança das fontes e dos cálculos apresentada no plano.
