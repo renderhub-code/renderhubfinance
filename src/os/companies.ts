@@ -8,7 +8,7 @@
  * próprio dependem dele — trocar o slug exige migrar esses pontos juntos.
  */
 
-export type CompanyId = "union" | "render" | "nortrip" | "dompablyto" | "erks" | "sxpaper";
+export type CompanyId = "union" | "render" | "nortrip" | "dompablyto" | "erks" | "sxpaper" | "aef";
 export type OperationId = "union" | "render" | "erks" | "use-noronha";
 export type WorkspaceId = "grupo" | CompanyId;
 
@@ -101,6 +101,17 @@ export const GROUP_COMPANIES: GroupCompany[] = [
     description: "Distribuidora de papel térmico — linha SX High Paper.",
     color: "#1D4ED8",
     initials: "SX",
+  },
+  {
+    // Desativada em 24/11/2026 e reativada em 04/12/2026: teve receitas e despesas em 2026.
+    id: "aef",
+    operation: "union",
+    name: "A&F",
+    slug: "a-e-f",
+    sector: "Serviços",
+    description: "Prestação de serviços.",
+    color: "#0F766E",
+    initials: "AF",
   },
 ];
 

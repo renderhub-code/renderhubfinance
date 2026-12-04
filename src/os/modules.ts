@@ -75,7 +75,7 @@ export const MODULES: OsModule[] = [
     home: "/dashboard",
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LineChart, perm: "fin.dashboard" },
-      { to: "/analises", label: "Análises", icon: Gauge, only: ["grupo", "union", "render", "dompablyto", "erks", "sxpaper"], perm: "fin.dashboard" },
+      { to: "/analises", label: "Análises", icon: Gauge, only: ["grupo", "union", "render", "dompablyto", "erks", "sxpaper", "aef"], perm: "fin.dashboard" },
       { to: "/lancamentos", label: "Lançamentos", icon: ArrowLeftRight, hideInGroup: true, perm: "fin.lancamentos" },
       { to: "/fluxo-de-caixa", label: "Fluxo de caixa", icon: Wallet, perm: "fin.fluxo" },
       { to: "/simulacoes", label: "Simulações", icon: FlaskConical, hideInGroup: true, perm: "fin.simulacoes" },
@@ -202,7 +202,7 @@ export function moduleHasAccess(mod: OsModule, nivelNo: NivelFn, isAdmin: boolea
   return mod.items.some((i) => {
     if (i.adminOnly) return isAdmin;
     if (!i.perm) return true;
-    const lugares: WorkspaceId[] = i.escopo ? [i.escopo] : (i.only ?? ["render", "union", "dompablyto", "nortrip", "erks", "sxpaper"]);
+    const lugares: WorkspaceId[] = i.escopo ? [i.escopo] : (i.only ?? ["render", "union", "dompablyto", "nortrip", "erks", "sxpaper", "aef"]);
     return lugares.some((w) => nivelNo(w, i.perm!) >= 1);
   });
 }
