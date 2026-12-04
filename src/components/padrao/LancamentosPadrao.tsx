@@ -15,6 +15,7 @@ import {
 import { ImportarLancamentos } from "@/components/ImportarLancamentos";
 import { EditarLancamento } from "@/components/EditarLancamento";
 import { RemoverCopiasZeradas } from "@/components/padrao/RemoverCopiasZeradas";
+import { DesfazerImportacao } from "@/components/padrao/DesfazerImportacao";
 import { formatBRL, formatDate } from "@/lib/format";
 
 const COLUMNS = [
@@ -166,6 +167,7 @@ export function LancamentosPadrao() {
               {hasOpen && <> · Previsto em aberto {formatBRL(openTotal)}</>}
             </span>
             <RemoverCopiasZeradas txs={txs} />
+            {companyId && <DesfazerImportacao txs={txs} />}
             {anyActive && (
               <Button variant="outline" size="sm" onClick={() => setFilters({})}>
                 <X className="h-4 w-4 mr-2" />Limpar filtros
