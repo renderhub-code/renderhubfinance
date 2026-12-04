@@ -1,5 +1,12 @@
 # Correção do Fluxo de Caixa
 
+## Lançamentos financeiros da Union
+
+- [x] Importar o CSV enviado (1.154 linhas, janeiro a outubro de 2026), preservando datas, valores e repetições legítimas; vincular pelas contas e categorias, sem usar códigos divergentes como identidade.
+- [x] Conferir quantidades e totais e validar a leitura nas páginas financeiras da Union.
+
+Importação identificada por SHA-256 do arquivo e linha em `external_id`/`csv_union`, sem duplicação em novas tentativas. Incluídas seis contas ausentes na categoria correta, sem alterar contas existentes. Preservadas 549 linhas zeradas e 38 valores negativos; totais por mês e categoria conferem com o CSV. Receita operacional R$ 2.136.018,72, despesas operacionais R$ 1.609.598,78, resultado operacional R$ 526.419,94 e variação de caixa R$ 102.233,07 (sem saldo inicial informado no arquivo). Leitura de 1.154 lançamentos, filtro/subtotal, dashboard anual, fluxo e tela de simulações verificados com conta temporária limitada à Union, sem erros de navegador; acessos temporários removidos. Nenhum orçamento criado e nenhuma outra marca alterada.
+
 ## Atualizações do financeiro externo
 
 - [x] Comparar e copiar as atualizações financeiras de renderhub-code/hub-finance-master (main e06c0bba): visão anual do dashboard, indicadores do fluxo, análises acima de 20%, filtros por coluna, orçamento Union 2027 e aceitação de sugestões no De/Para. Preservados shell, marcas, acessos e caixa da Nortrip; DRE não reintroduzida.
