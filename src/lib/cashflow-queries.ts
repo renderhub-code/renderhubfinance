@@ -30,3 +30,21 @@ export function useCashSnapshot(companyId: string | null, year: number) {
     },
   });
 }
+/**
+ * Saldo inicial de caixa (01/01 do ano) das empresas do fluxo Padrão.
+ * Com empresa selecionada, o saldo dela; no consolidado, a soma dos saldos de 01/01 das empresas informadas
+ * (mesma data, empresas diferentes), exceto as indicadas em `excludeCompanyIds`. `null` = nenhum saldo informado.
+ */
+export function useOpeningBalance(companyId: string | null, year: number, excludeCompanyIds: string[] = []) {
+  return useQuery({
+    queryKey: ["cashflow_opening_balance", companyId, year, excludeCompanyIds],
+    queryFn: async () => {
+      let q = supabase.from("cashflow_opening_balances").select("company_id,amount").eq("year", year);
+      if (companyId) q = q.eq("company_id", companyId);
+      const { data, error } = await q;
+      if (error) throw error;
+      const rows = (data ?? []).filter((o) => companyId || !excludeCompanyIds.includes(o.company_id));
+      return rows.length ? rows.reduce((s, o) => s + Number(o.amount), 0) : null;
+    },
+  });
+}

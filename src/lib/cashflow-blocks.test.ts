@@ -46,3 +46,28 @@ describe("cashFlowByCompany", () => {
     expect(r.B.out[2]).toBe(0);
   });
 });
+
+import { withOpeningBalance, parseBRL } from "./cashflow-blocks";
+describe("saldo inicial", () => {
+  it("parte do saldo de 01/01 e encadeia o fechamento mês a mês (estoque não se soma)", () => {
+    const variation = { expected: Array(12).fill(0), realized: Array(12).fill(0) };
+    variation.realized[0] = 1000; variation.realized[1] = -500; variation.expected[0] = 800;
+    const { opening, closing } = withOpeningBalance(variation, 119444.1);
+    expect(opening.realized[0]).toBe(119444.1);
+    expect(closing.realized[0]).toBe(120444.1);
+    expect(opening.realized[1]).toBe(120444.1);
+    expect(closing.realized[1]).toBe(119944.1);
+    expect(closing.realized[11]).toBe(119944.1);
+    expect(closing.expected[11]).toBe(120244.1);
+  });
+
+  it("lê valores digitados em pt-BR", () => {
+    expect(parseBRL("119.444,10")).toBe(119444.1);
+    expect(parseBRL("R$ 119.444,10")).toBe(119444.1);
+    expect(parseBRL("119444,10")).toBe(119444.1);
+    expect(parseBRL("119444.10")).toBe(119444.1);
+    expect(parseBRL("-1.000,50")).toBe(-1000.5);
+    expect(parseBRL("")).toBe(null);
+    expect(parseBRL("abc")).toBe(null);
+  });
+});

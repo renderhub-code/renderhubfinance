@@ -98,14 +98,7 @@ export function buildCashFlow(
   blocks.forEach((b) => addPR(variation, b.totals));
   addPR(variation, other);
 
-  const opening = emptyPR();
-  const closing = emptyPR();
-  let be = 0, br = 0;
-  for (let i = 0; i < 12; i++) {
-    opening.expected[i] = be; opening.realized[i] = br;
-    be += variation.expected[i]; br += variation.realized[i];
-    closing.expected[i] = be; closing.realized[i] = br;
-  }
+  const { opening, closing } = withOpeningBalance(variation, 0);
   const hasOther = other.expected.some((v) => v !== 0) || other.realized.some((v) => v !== 0);
   return { blocks, other, hasOther, variation, opening, closing };
 }
@@ -128,4 +121,31 @@ export function cashFlowByCompany(
     };
   }
   return out;
+}
+
+/**
+ * Aplica o saldo inicial de caixa (estoque em 01/01) sobre a variação mensal (fluxo).
+ * Saldo inicial de jan = saldo informado; de fev em diante = saldo final do mês anterior.
+ * Saldos nunca são somados entre meses: o saldo do ano é o fechamento de dezembro.
+ */
+export function withOpeningBalance(variation: PR, initial: number) {
+  const opening = emptyPR();
+  const closing = emptyPR();
+  let be = initial, br = initial;
+  for (let i = 0; i < 12; i++) {
+    opening.expected[i] = be; opening.realized[i] = br;
+    be += variation.expected[i]; br += variation.realized[i];
+    closing.expected[i] = be; closing.realized[i] = br;
+  }
+  return { opening, closing };
+}
+
+/** Converte valor digitado em pt-BR ("119.444,10", "119444,10" ou "119444.10") em número. */
+export function parseBRL(input: string): number | null {
+  let s = input.trim().replace(/[R$\s]/g, "");
+  if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if ((s.match(/\./g) ?? []).length > 1) s = s.replace(/\./g, "");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
 }
