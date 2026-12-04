@@ -1,4 +1,4 @@
-import { useMemo, useState, Fragment, type CSSProperties } from "react";
+import { useState, Fragment, type CSSProperties } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Minus, ChevronsDownUp, ChevronsUpDown, Settings2 } from "lucide-react";
@@ -9,12 +9,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyStore } from "@/lib/company-store";
 import { useFinEdit } from "@/os/acessos";
-import { useOpeningBalance } from "@/lib/cashflow-queries";
 import { MatrixSkeleton } from "@/components/skeletons";
-import { useCashFlow } from "@/lib/forecast";
+import { useCashFlowWithOpening } from "@/lib/cashflow-padrao";
 import { useFinancialStore } from "@/lib/financial-store";
 import { useCompanies } from "@/lib/queries";
-import { deltaOf, parseBRL, withOpeningBalance, type PR } from "@/lib/cashflow-blocks";
+import { deltaOf, parseBRL, type PR } from "@/lib/cashflow-blocks";
 import {
   ResponsiveContainer, ComposedChart, Bar, Line, Area, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from "recharts";
@@ -149,19 +148,12 @@ function Kpi({ label, color, realized, expected, hint, valueColor }: { label: st
 }
 
 export function FluxoCaixaPadrao() {
-  const { blocks, other, hasOther, variation, byCompany, year, isLoading: cfLoading } = useCashFlow();
+  const { blocks, other, hasOther, variation, opening, closing, byCompany, year, isLoading, initialBalance: initial, openingLoading } =
+    useCashFlowWithOpening();
   const { data: companies } = useCompanies();
   const companyId = useCompanyStore((s) => s.activeCompanyId);
   const canEdit = useFinEdit("fin.fluxo");
   const queryClient = useQueryClient();
-  // O caixa da Nortrip (Bling) tem tela própria e não entra no fluxo Padrão; o saldo inicial dela também não.
-  const excludeIds = useMemo(
-    () => (companies ?? []).filter((c) => c.slug === "use-noronha").map((c) => c.id),
-    [companies],
-  );
-  const { data: initial, isLoading: openingLoading } = useOpeningBalance(companyId, year, excludeIds);
-  const { opening, closing } = useMemo(() => withOpeningBalance(variation, initial ?? 0), [variation, initial]);
-  const isLoading = cfLoading || openingLoading;
   const [editOpening, setEditOpening] = useState(false);
   const [openingInput, setOpeningInput] = useState("");
   const saveOpening = useMutation({

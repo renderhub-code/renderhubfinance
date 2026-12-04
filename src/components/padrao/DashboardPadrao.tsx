@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { useCashFlow } from "@/lib/forecast";
+import { useCashFlowWithOpening } from "@/lib/cashflow-padrao";
 import { deltaOf } from "@/lib/cashflow-blocks";
 import { periodValue } from "@/lib/dashboard-period";
 import { useEffect, useState, type ReactNode } from "react";
@@ -81,7 +81,7 @@ function Mini({ icon, label, color, r, e }: { icon: ReactNode; label: string; co
 }
 
 export function DashboardPadrao() {
-  const { blocks, closing, year, isLoading } = useCashFlow();
+  const { blocks, closing, year, isLoading } = useCashFlowWithOpening();
   const companyId = useCompanyStore((s) => s.activeCompanyId);
   const unitId = useCompanyStore((s) => s.activeBusinessUnitId);
   const [month, setMonth] = useState<number | "year" | null>(null);
