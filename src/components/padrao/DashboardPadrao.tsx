@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { useCashFlow } from "@/lib/forecast";
 import { deltaOf } from "@/lib/cashflow-blocks";
+import { periodValue } from "@/lib/dashboard-period";
 import { useEffect, useState, type ReactNode } from "react";
 import { useCompanyStore } from "@/lib/company-store";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -39,7 +40,7 @@ export function Spark({ data, color, m }: { data: number[]; color: string; m: nu
             <stop offset="100%" stopColor={color} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <ReferenceLine x={m} stroke={color} strokeDasharray="2 3" />
+        {m >= 0 && <ReferenceLine x={m} stroke={color} strokeDasharray="2 3" />}
         <Area dataKey="v" type="monotone" stroke={color} strokeWidth={2} fill={`url(#${id})`} isAnimationActive />
         <XAxis dataKey="i" hide />
       </AreaChart>
@@ -83,15 +84,17 @@ export function DashboardPadrao() {
   const { blocks, closing, year, isLoading } = useCashFlow();
   const companyId = useCompanyStore((s) => s.activeCompanyId);
   const unitId = useCompanyStore((s) => s.activeBusinessUnitId);
-  const [month, setMonth] = useState<number | null>(null);
+  const [month, setMonth] = useState<number | "year" | null>(null);
   useEffect(() => setMonth(null), [companyId, unitId, year]);
   const hasData = (i: number) => blocks.some((b) => b.totals.realized[i] !== 0 || b.totals.expected[i] !== 0);
   let auto = new Date().getMonth();
   if (!hasData(auto)) for (let i = 11; i >= 0; i--) if (hasData(i)) { auto = i; break; }
-  const m = month ?? auto;
+  const isYear = month === "year";
+  const m = typeof month === "number" ? month : auto;
+  const period = isYear ? "year" : m;
 
   const blk = (k: string) => blocks.find((x) => x.key === k)?.totals;
-  const val = (k: string) => ({ r: blk(k)?.realized[m] ?? 0, e: blk(k)?.expected[m] ?? 0 });
+  const val = (k: string) => ({ r: periodValue(blk(k)?.realized, period), e: periodValue(blk(k)?.expected, period) });
   const rec = val("in");
   const o = val("out");
   const des = { r: -o.r, e: -o.e };
@@ -99,7 +102,7 @@ export function DashboardPadrao() {
   const inv = val("inv");
   const fin = val("fin");
   const tr = val("tr");
-  const saldo = { r: closing?.realized[m] ?? 0, e: closing?.expected[m] ?? 0 };
+  const saldo = { r: periodValue(closing?.realized, period, true), e: periodValue(closing?.expected, period, true) };
   const varM = op.r + inv.r + fin.r + tr.r;
   const margin = rec.r ? (op.r / rec.r) * 100 : 0;
   const recSeries = blk("in")?.realized ?? Array(12).fill(0);
@@ -118,18 +121,19 @@ export function DashboardPadrao() {
     acc += s.v;
     return { ...s, range: [Math.min(start, acc), Math.max(start, acc)] as [number, number] };
   });
-  steps.push({ name: "Variação do mês", v: varM, color: "var(--primary)", range: [Math.min(0, varM), Math.max(0, varM)] });
+  steps.push({ name: isYear ? "Variação do ano" : "Variação do mês", v: varM, color: "var(--primary)", range: [Math.min(0, varM), Math.max(0, varM)] });
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">Resultado e caixa de {MESES[m]} de {year} — realizado x previsto.</p>
+          <p className="text-sm text-muted-foreground">Resultado e caixa de {isYear ? year : `${MESES[m]} de ${year}`} — realizado x previsto.</p>
         </div>
-        <Select value={String(m)} onValueChange={(v) => setMonth(Number(v))}>
+        <Select value={isYear ? "year" : String(m)} onValueChange={(v) => setMonth(v === "year" ? "year" : Number(v))}>
           <SelectTrigger className="w-44" aria-label="Mês"><SelectValue /></SelectTrigger>
           <SelectContent>
+            <SelectItem value="year">Ano de {year}</SelectItem>
             {MESES.map((n, i) => <SelectItem key={i} value={String(i)}>{cap(n)} de {year}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -150,7 +154,7 @@ export function DashboardPadrao() {
                   <div className="whitespace-nowrap text-4xl font-bold tabular-nums sm:text-5xl">{money(saldo.r)}</div>
                   <div className="text-sm opacity-80 tabular-nums">Previsto {money(saldo.e)}</div>
                   <div className="text-sm tabular-nums">
-                    Variação no mês: <strong>{varM >= 0 ? "+" : ""}{money(varM)}</strong>
+                    {isYear ? "Variação no ano:" : "Variação no mês:"} <strong>{varM >= 0 ? "+" : ""}{money(varM)}</strong>
                   </div>
                 </div>
                 <div className="h-32">
@@ -163,7 +167,7 @@ export function DashboardPadrao() {
                         </linearGradient>
                       </defs>
                       <XAxis dataKey="mes" tick={{ fill: "var(--primary-foreground)", fontSize: 10, opacity: 0.8 }} axisLine={false} tickLine={false} interval={1} />
-                      <ReferenceLine x={cap(MESES[m]).slice(0, 3)} stroke="var(--primary-foreground)" strokeDasharray="3 3" />
+                      {!isYear && <ReferenceLine x={cap(MESES[m]).slice(0, 3)} stroke="var(--primary-foreground)" strokeDasharray="3 3" />}
                       <Tooltip formatter={(v) => money(Number(v))} contentStyle={{ background: "var(--popover)", color: "var(--popover-foreground)", borderRadius: 8, border: "1px solid var(--border)" }} />
                       <Area dataKey="v" name="Saldo" type="monotone" stroke="var(--primary-foreground)" strokeWidth={2.5} fill="url(#hero)" />
                     </AreaChart>
@@ -197,8 +201,8 @@ export function DashboardPadrao() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Flow icon={<ArrowUpRight className="h-4 w-4" />} label="Receitas do Mês" color="var(--flow-in)" r={rec.r} e={rec.e} series={recSeries} m={m} />
-            <Flow icon={<ArrowDownRight className="h-4 w-4" />} label="Despesas do Mês" color="var(--flow-out)" r={des.r} e={des.e} series={desSeries} m={m} invert />
+            <Flow icon={<ArrowUpRight className="h-4 w-4" />} label={isYear ? "Receitas do Ano" : "Receitas do Mês"} color="var(--flow-in)" r={rec.r} e={rec.e} series={recSeries} m={isYear ? -1 : m} />
+            <Flow icon={<ArrowDownRight className="h-4 w-4" />} label={isYear ? "Despesas do Ano" : "Despesas do Mês"} color="var(--flow-out)" r={des.r} e={des.e} series={desSeries} m={isYear ? -1 : m} invert />
             <Card className="sm:col-span-2 lg:col-span-1 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <CardContent className="space-y-4 pt-5">
                 <div className="text-xs uppercase tracking-wide text-muted-foreground">Receitas x Despesas</div>
@@ -227,7 +231,7 @@ export function DashboardPadrao() {
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <div className="font-semibold">Do resultado ao caixa</div>
-                  <div className="text-xs text-muted-foreground">Como o resultado operacional de {MESES[m]} virou a variação do caixa.</div>
+                  <div className="text-xs text-muted-foreground">Como o resultado operacional {isYear ? `de ${year}` : `de ${MESES[m]}`} virou a variação do caixa.</div>
                 </div>
                 <div className="text-sm tabular-nums">Variação: <strong style={{ color: sign(varM) }}>{money(varM)}</strong></div>
               </div>

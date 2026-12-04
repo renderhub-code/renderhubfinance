@@ -1,0 +1,2 @@
+ALTER TABLE public.account_mappings ADD COLUMN IF NOT EXISTS suggested_account_id uuid REFERENCES public.accounts(id) ON DELETE SET NULL;
+COMMENT ON COLUMN public.account_mappings.suggested_account_id IS 'Optional suggestion from the financial app; only explicit user acceptance sets account_id. Existing mappings remain unchanged.';

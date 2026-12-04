@@ -114,6 +114,7 @@ export interface AccountMapping {
   source_code: string;
   source_name: string | null;
   account_id: string | null;
+  suggested_account_id: string | null;
   notes: string | null;
 }
 
@@ -125,7 +126,7 @@ export function useAccountMappings(companyId: string | null) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("account_mappings")
-        .select("id,company_id,source_code,source_name,account_id,notes")
+        .select("id,company_id,source_code,source_name,account_id,suggested_account_id,notes")
         .eq("company_id", companyId!)
         .order("source_code");
       if (error) throw error;

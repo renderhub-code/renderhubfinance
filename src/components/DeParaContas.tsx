@@ -1,7 +1,8 @@
 import { useFinEdit } from "@/os/acessos";
+import { pendingSuggestions as eligibleSuggestions } from "@/lib/mapping-suggestions";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -78,8 +79,9 @@ export function DeParaContas({ companyId }: DeParaContasProps) {
 
   const saveMutation = useMutation({
     mutationFn: async (payload: { id: string | null; row: DraftRow }) => {
+      if (!companyId || !canEdit) throw new Error("Sem permissão para editar o De/Para");
       const values = {
-        company_id: companyId!,
+        company_id: companyId,
         source_code: payload.row.source_code.trim(),
         source_name: payload.row.source_name.trim() || null,
         account_id: payload.row.account_id === NONE ? null : payload.row.account_id,
@@ -113,19 +115,46 @@ export function DeParaContas({ companyId }: DeParaContasProps) {
 
   const mapMutation = useMutation({
     mutationFn: async ({ id, accountId }: { id: string; accountId: string | null }) => {
+      if (!companyId || !canEdit) throw new Error("Sem permissão para editar o De/Para");
       const { error } = await supabase
         .from("account_mappings")
-        .update({ account_id: accountId })
+        .update({ account_id: accountId, suggested_account_id: null })
+        .eq("company_id", companyId).is("account_id", null)
         .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Categoria interna vinculada.");
+      toast.success("Conta interna vinculada.");
       invalidate();
     },
     onError: (err: { message?: string }) =>
-      toast.error(err?.message ?? "Não foi possível vincular a categoria."),
+      toast.error(err?.message ?? "Não foi possível vincular a conta."),
   });
+
+  const acceptAllMutation = useMutation({
+    mutationFn: async (rows: AccountMapping[]) => {
+      if (!companyId || !canEdit) throw new Error("Sem permissão para editar o De/Para");
+      for (const r of rows) {
+        const { error } = await supabase
+          .from("account_mappings")
+          .update({ account_id: r.suggested_account_id, suggested_account_id: null })
+          .eq("company_id", companyId).is("account_id", null)
+          .eq("id", r.id);
+        if (error) throw error;
+      }
+      return rows.length;
+    },
+    onSuccess: (n) => {
+      toast.success(`${n} sugestões aceitas.`);
+      invalidate();
+    },
+    onError: (err: { message?: string }) => {
+      invalidate();
+      toast.error(err?.message ?? "Não foi possível aceitar as sugestões.");
+    },
+  });
+
+  const pendingSuggestions = eligibleSuggestions(mappings ?? [], new Set(activeAccounts.map((a) => a.id)));
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -163,11 +192,11 @@ export function DeParaContas({ companyId }: DeParaContasProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">De-Para (ERP → Categoria interna)</CardTitle>
+          <CardTitle className="text-base">De-Para (ERP → Conta interna)</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Selecione uma empresa no seletor acima para gerenciar as correspondências de categorias.
+            Selecione uma empresa no seletor acima para gerenciar as correspondências de contas.
           </p>
         </CardContent>
       </Card>
@@ -198,7 +227,7 @@ export function DeParaContas({ companyId }: DeParaContasProps) {
           onValueChange={(v) => setDraft((d) => ({ ...d, account_id: v }))}
         >
           <SelectTrigger className="h-8">
-            <SelectValue placeholder="Selecione a categoria interna" />
+            <SelectValue placeholder="Selecione a conta interna" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={NONE}>Aguardando mapeamento</SelectItem>
@@ -233,16 +262,26 @@ export function DeParaContas({ companyId }: DeParaContasProps) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-4">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
         <div>
-          <CardTitle className="text-base">De-Para (ERP → Categoria interna)</CardTitle>
+          <CardTitle className="text-base">De-Para (ERP → Conta interna)</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Correspondência entre o plano de contas da contabilidade/ERP e as categorias internas desta
+            Correspondência entre o plano de contas da contabilidade/ERP e as contas internas desta
             empresa.
           </p>
         </div>
         {canEdit && (
-          <div className="flex shrink-0 gap-2">
+          <div className="flex flex-wrap gap-2">
+            {pendingSuggestions.length > 0 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={acceptAllMutation.isPending}
+                onClick={() => acceptAllMutation.mutate(pendingSuggestions)}
+              >
+                <Check className="mr-1 size-4" /> Aceitar todas as sugestões ({pendingSuggestions.length})
+              </Button>
+            )}
             <ImportarPlanoContas companyId={companyId} mappings={mappings ?? []} />
             <Button
               size="sm"
@@ -267,7 +306,7 @@ export function DeParaContas({ companyId }: DeParaContasProps) {
               <TableRow>
                 <TableHead className="w-40">Código de origem (ERP)</TableHead>
                 <TableHead>Descrição de origem</TableHead>
-                <TableHead>Categoria interna</TableHead>
+                <TableHead>Conta interna</TableHead>
                 <TableHead>Observação</TableHead>
                 <TableHead className="w-32 text-right">Ações</TableHead>
               </TableRow>
@@ -284,13 +323,28 @@ export function DeParaContas({ companyId }: DeParaContasProps) {
                     <TableCell>
                       {accountLabel(row.account_id) ??
                         (canEdit ? (
+                          <div className="space-y-1">
+                          {row.suggested_account_id && activeAccounts.some((a) => a.id === row.suggested_account_id) && (
+                            <div className="flex items-center gap-2 text-xs">
+                              <span className="text-muted-foreground">Sugestão:</span>
+                              <span className="font-medium">{accountLabel(row.suggested_account_id)}</span>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-6 px-2"
+                                onClick={() => mapMutation.mutate({ id: row.id, accountId: row.suggested_account_id })}
+                              >
+                                <Check className="mr-1 size-3" /> Aceitar
+                              </Button>
+                            </div>
+                          )}
                           <Select
                             value={NONE}
                             onValueChange={(v) =>
                               mapMutation.mutate({ id: row.id, accountId: v === NONE ? null : v })
                             }
                           >
-                            <SelectTrigger className="h-8 w-full border-dashed text-amber-600">
+                            <SelectTrigger className="h-8 w-full border-dashed text-flow-transfer">
                               <SelectValue placeholder="Aguardando mapeamento" />
                             </SelectTrigger>
                             <SelectContent>
@@ -302,8 +356,9 @@ export function DeParaContas({ companyId }: DeParaContasProps) {
                               ))}
                             </SelectContent>
                           </Select>
+                          </div>
                         ) : (
-                          <span className="text-xs text-amber-600">Aguardando mapeamento</span>
+                          <span className="text-xs text-flow-transfer">Aguardando mapeamento</span>
                         ))}
                     </TableCell>
                     <TableCell className="text-muted-foreground">{row.notes ?? "—"}</TableCell>

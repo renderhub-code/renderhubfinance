@@ -68,6 +68,7 @@ export type Database = {
           notes: string | null
           source_code: string
           source_name: string | null
+          suggested_account_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -79,6 +80,7 @@ export type Database = {
           notes?: string | null
           source_code: string
           source_name?: string | null
+          suggested_account_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -89,6 +91,7 @@ export type Database = {
           notes?: string | null
           source_code?: string
           source_name?: string | null
+          suggested_account_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -104,6 +107,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_mappings_suggested_account_id_fkey"
+            columns: ["suggested_account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -1165,6 +1175,51 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "ia_atualizacoes_solucao_id_fkey"
+            columns: ["solucao_id"]
+            isOneToOne: false
+            referencedRelation: "ia_solucoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ia_funcionalidades: {
+        Row: {
+          criado_em: string
+          entregue_em: string | null
+          id: string
+          ordem: number
+          prazo: string | null
+          responsavel: string | null
+          solucao_id: string
+          status: string
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          entregue_em?: string | null
+          id?: string
+          ordem?: number
+          prazo?: string | null
+          responsavel?: string | null
+          solucao_id: string
+          status?: string
+          titulo: string
+        }
+        Update: {
+          criado_em?: string
+          entregue_em?: string | null
+          id?: string
+          ordem?: number
+          prazo?: string | null
+          responsavel?: string | null
+          solucao_id?: string
+          status?: string
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ia_funcionalidades_solucao_id_fkey"
             columns: ["solucao_id"]
             isOneToOne: false
             referencedRelation: "ia_solucoes"

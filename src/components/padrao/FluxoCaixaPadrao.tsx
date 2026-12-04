@@ -122,14 +122,14 @@ function Cells({ v, balance, closingTotal, strong, onColor }: { v: PR | null; ba
   );
 }
 
-function Kpi({ label, color, realized, expected, hint }: { label: string; color: string; realized: number; expected: number; hint?: string }) {
+function Kpi({ label, color, realized, expected, hint, valueColor }: { label: string; color: string; realized: number; expected: number; hint?: string; valueColor?: string }) {
   const d = deltaOf(expected, realized);
   return (
     <Card className="relative overflow-hidden">
       <div className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />
       <CardContent className="pt-5 pb-4 space-y-1">
         <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-        <div className="text-2xl font-semibold tabular-nums" style={{ color }}>{money(realized)}</div>
+        <div className="text-2xl font-semibold tabular-nums" style={{ color: valueColor ?? color }}>{money(realized)}</div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
           <span>Previsto {money(expected)}</span>
           <Delta d={d} />
@@ -210,8 +210,18 @@ export function FluxoCaixaPadrao() {
             <Kpi label="Entradas Operacionais" color="var(--flow-in)" realized={sum(inB?.totals.realized ?? [])} expected={sum(inB?.totals.expected ?? [])} />
             <Kpi label="Saídas Operacionais" color="var(--flow-out)" realized={sum(outB?.totals.realized ?? [])} expected={sum(outB?.totals.expected ?? [])} />
             {(() => {
+              const r = sum(inB?.totals.realized ?? []) + sum(outB?.totals.realized ?? []);
+              const e = sum(inB?.totals.expected ?? []) + sum(outB?.totals.expected ?? []);
+              return <Kpi label="Resultado Operacional" color={r >= 0 ? "var(--positive)" : "var(--destructive)"} realized={r} expected={e} />;
+            })()}
+            {([ ["inv", "Resultado de Investimento", "var(--flow-invest)"], ["fin", "Resultado de Financiamento", "var(--flow-finance)"], ["tr", "Transferências e Não Operacional", "var(--flow-transfer)"] ] as const).map(([key, label, color]) => {
+              const totals = blocks.find((block) => block.key === key)?.totals;
+              const realized = sum(totals?.realized ?? []);
+              return <Kpi key={key} label={label} color={color} realized={realized} expected={sum(totals?.expected ?? [])} valueColor={realized >= 0 ? "var(--positive)" : "var(--destructive)"} />;
+            })}
+            {(() => {
               const r = sum(variation?.realized ?? []);
-              return <Kpi label="Variação de Caixa" color={r >= 0 ? "var(--positive)" : "var(--destructive)"} realized={r} expected={sum(variation?.expected ?? [])} />;
+              return <Kpi label="Variação de Caixa Final" color={r >= 0 ? "var(--positive)" : "var(--destructive)"} realized={r} expected={sum(variation?.expected ?? [])} />;
             })()}
           </div>
 

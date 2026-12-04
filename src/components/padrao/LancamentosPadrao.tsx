@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { Check, Filter } from "lucide-react";
+import { Check, Filter, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { isActive, matches, type ColFilter } from "@/lib/lancamentos-filter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -18,6 +20,14 @@ const COLUMNS = [
   "Data do Documento", "Nº do Documento", "Data do Pagamento", "Valor Pago", "Histórico",
   "Descrição", "Categoria", "Conta Financeira", "Banco", "Conta",
 ];
+const KIND: ColFilter["kind"][] = ["date", "text", "date", "range", "text", "text", "set", "set", "set", "set"];
+
+function emptyFilter(k: ColFilter["kind"]): ColFilter {
+  if (k === "text") return { kind: "text", q: "" };
+  if (k === "date") return { kind: "date", from: "", to: "" };
+  if (k === "range") return { kind: "range", min: "", max: "" };
+  return { kind: "set", values: [] };
+}
 
 export function LancamentosPadrao() {
   const companyId = useCompanyStore((s) => s.activeCompanyId);
@@ -26,7 +36,7 @@ export function LancamentosPadrao() {
   const { data: subgroups = [] } = useAccountSubgroups(companyId);
   const { data: groups = [] } = useAccountGroups(companyId);
   const { data: mappings = [] } = useAccountMappings(companyId);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [filters, setFilters] = useState<Record<number, ColFilter>>({});
 
   const accById = new Map(accounts.map((a) => [a.id, a]));
   const subById = new Map(subgroups.map((s) => [s.id, s]));
@@ -36,39 +46,97 @@ export function LancamentosPadrao() {
     return t.type === "saida" ? -v : v;
   };
 
-  // In consolidated mode the same code exists per company: filter by code.
-  const codeOf = (id: string) => accById.get(id)?.code ?? "";
-  const accountOptions = useMemo(() => {
-    const byCode = new Map<string, { code: string; name: string; group: string }>();
-    for (const a of accounts) {
-      if (byCode.has(a.code)) continue;
-      const g = grpById.get(subById.get(a.subgroup_id)?.group_id ?? "");
-      byCode.set(a.code, { code: a.code, name: a.name, group: g ? `${g.code} - ${g.name}` : "Outros" });
-    }
-    const list = [...byCode.values()].sort((x, y) => x.code.localeCompare(y.code, "pt-BR", { numeric: true }));
-    const grouped = new Map<string, typeof list>();
-    for (const o of list) grouped.set(o.group, [...(grouped.get(o.group) ?? []), o]);
-    return grouped;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accounts, groups, subgroups]);
-
-  const filtered = selected.size === 0 ? txs : txs.filter((t) => selected.has(codeOf(t.account_id)));
-  const total = filtered.reduce((s, t) => s + signedValue(t), 0);
-
-  function toggle(code: string) {
-    setSelected((s) => { const n = new Set(s); n.has(code) ? n.delete(code) : n.add(code); return n; });
-  }
-
-  function cells(t: Transaction) {
+  function raw(t: Transaction): (string | number)[] {
     const a = accById.get(t.account_id);
     const g = a ? grpById.get(subById.get(a.subgroup_id)?.group_id ?? "") : undefined;
     return [
-      formatDate(t.entry_date), t.document_number ?? "", formatDate(t.settled_date),
-      formatBRL(signedValue(t)), t.notes ?? "", t.description ?? "",
-      g ? `${g.code} - ${g.name}` : "", a ? `${a.code} - ${a.name}` : "",
-      t.bank ?? "", t.bank_account ?? "",
+      t.entry_date ?? "", t.document_number ?? "", t.settled_date ?? "", signedValue(t),
+      t.notes ?? "", t.description ?? "", g ? `${g.code} - ${g.name}` : "",
+      a ? `${a.code} - ${a.name}` : "", t.bank ?? "", t.bank_account ?? "",
     ];
   }
+
+  const rows = useMemo(() => txs.map((t) => ({ t, r: raw(t) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [txs, accounts, subgroups, groups]);
+
+  const options = useMemo(() => {
+    const o: Record<number, string[]> = {};
+    for (let i = 0; i < KIND.length; i++) {
+      if (KIND[i] !== "set") continue;
+      const s = new Set(rows.map((x) => String(x.r[i] ?? "")));
+      o[i] = [...s].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+    }
+    return o;
+  }, [rows]);
+
+  const anyActive = Object.values(filters).some(isActive);
+  const filtered = rows.filter((x) => x.r.every((v, i) => matches(filters[i], v)));
+  const total = filtered.reduce((s, x) => s + signedValue(x.t), 0);
+
+  function display(r: (string | number)[]) {
+    return r.map((v, i) => (KIND[i] === "date" ? formatDate(String(v)) : i === 3 ? formatBRL(Number(v)) : String(v)));
+  }
+
+  function setF(i: number, f: ColFilter) { setFilters((s) => ({ ...s, [i]: f })); }
+
+  function FilterBox({ i }: { i: number }) {
+    const f = filters[i] ?? emptyFilter(KIND[i] ?? "text");
+    const active = isActive(f);
+    return (
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="icon" className={"ml-1 h-6 w-6 " + (active ? "text-primary" : "text-muted-foreground")} aria-label={`Filtrar ${COLUMNS[i]}`}>
+            <Filter className={"h-3.5 w-3.5 " + (active ? "fill-current" : "")} />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className={f.kind === "set" ? "w-80 p-0" : "w-64 space-y-2"} align="start">
+          {f.kind === "text" && (
+            <Input autoFocus placeholder="Contém..." value={f.q} onChange={(e) => setF(i, { kind: "text", q: e.target.value })} />
+          )}
+          {f.kind === "date" && (<>
+            <label className="text-xs text-muted-foreground">De</label>
+            <Input type="date" value={f.from} onChange={(e) => setF(i, { ...f, from: e.target.value })} />
+            <label className="text-xs text-muted-foreground">Até</label>
+            <Input type="date" value={f.to} onChange={(e) => setF(i, { ...f, to: e.target.value })} />
+          </>)}
+          {f.kind === "range" && (<>
+            <Input placeholder="Mínimo" value={f.min} onChange={(e) => setF(i, { ...f, min: e.target.value })} />
+            <Input placeholder="Máximo" value={f.max} onChange={(e) => setF(i, { ...f, max: e.target.value })} />
+          </>)}
+          {f.kind === "set" && (
+            <Command>
+              <CommandInput placeholder="Buscar..." />
+              <CommandList className="max-h-72">
+                <CommandEmpty>Nada encontrado.</CommandEmpty>
+                <CommandGroup>
+                  <CommandItem onSelect={() => setF(i, { kind: "set", values: [...(options[i] ?? [])] })}>Selecionar todos</CommandItem>
+                  <CommandItem onSelect={() => setF(i, { kind: "set", values: [] })}>Limpar</CommandItem>
+                </CommandGroup>
+                <CommandGroup>
+                  {(options[i] ?? []).map((v) => (
+                    <CommandItem key={v || "__vazio"} value={v || "(vazio)"} onSelect={() => {
+                      const s = new Set(f.values); s.has(v) ? s.delete(v) : s.add(v);
+                      setF(i, { kind: "set", values: [...s] });
+                    }}>
+                      <Check className={"h-4 w-4 mr-2 " + (f.values.includes(v) ? "opacity-100" : "opacity-0")} />
+                      {v || "(vazio)"}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          )}
+          {f.kind !== "set" && (
+            <Button variant="ghost" size="sm" className="w-full" onClick={() => setF(i, emptyFilter(f.kind))}>Limpar</Button>
+          )}
+        </PopoverContent>
+      </Popover>
+    );
+  }
+
+  const stickyHead = "sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]";
+  const stickyFoot = "sticky bottom-0 z-10 bg-card shadow-[inset_0_1px_0_var(--border)] font-semibold";
 
   return (
     <div className="space-y-6">
@@ -89,49 +157,24 @@ export function LancamentosPadrao() {
             <span className="text-sm text-muted-foreground">
               {filtered.length} lançamento(s) · Total {formatBRL(total)}
             </span>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <Filter className="h-4 w-4 mr-2" />
-                  {selected.size === 0 ? "Conta Financeira: todas" : `Conta Financeira: ${selected.size}`}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-80 p-0" align="end">
-                <Command>
-                  <CommandInput placeholder="Buscar conta..." />
-                  <CommandList className="max-h-80">
-                    <CommandEmpty>Nenhuma conta encontrada.</CommandEmpty>
-                    <CommandGroup>
-                      <CommandItem onSelect={() => setSelected(new Set([...accountOptions.values()].flat().map((o) => o.code)))}>
-                        Selecionar todas
-                      </CommandItem>
-                      <CommandItem onSelect={() => setSelected(new Set())}>Limpar</CommandItem>
-                    </CommandGroup>
-                    {[...accountOptions.entries()].map(([grp, opts]) => (
-                      <CommandGroup key={grp} heading={grp}>
-                        {opts.map((o) => (
-                          <CommandItem key={o.code} value={`${o.code} ${o.name}`} onSelect={() => toggle(o.code)}>
-                            <Check className={"h-4 w-4 mr-2 " + (selected.has(o.code) ? "opacity-100" : "opacity-0")} />
-                            {o.code} - {o.name}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    ))}
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            {anyActive && (
+              <Button variant="outline" size="sm" onClick={() => setFilters({})}>
+                <X className="h-4 w-4 mr-2" />Limpar filtros
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-auto max-h-[calc(100vh-16rem)] rounded-md border">
+          <div className="overflow-auto max-h-[calc(100vh-16rem)] rounded-md border" aria-label="Documentos financeiros">
           <table className="w-full caption-bottom text-sm">
             <TableHeader>
               <TableRow>
-                {COLUMNS.map((c) => (
-                  <TableHead key={c} className={"sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)] whitespace-nowrap" + (c === "Valor Pago" ? " text-right" : "")}>{c}</TableHead>
+                {COLUMNS.map((c, i) => (
+                  <TableHead key={c} className={stickyHead + " whitespace-nowrap" + (i === 3 ? " text-right" : "")}>
+                    {c}{FilterBox({ i })}
+                  </TableHead>
                 ))}
-                <TableHead className="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)] w-10" />
+                <TableHead className={stickyHead + " w-10"} />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -140,9 +183,9 @@ export function LancamentosPadrao() {
               ) : filtered.length === 0 ? (
                 <TableRow><TableCell colSpan={COLUMNS.length + 1} className="text-muted-foreground">Nenhum lançamento.</TableCell></TableRow>
               ) : (
-                filtered.map((t) => (
+                filtered.map(({ t, r }) => (
                   <TableRow key={t.id}>
-                    {cells(t).map((v, i) => (
+                    {display(r).map((v, i) => (
                       <TableCell key={i} className={(i === 3 ? "text-right " : "") + "whitespace-nowrap"}>{v || "—"}</TableCell>
                     ))}
                     <TableCell className="py-0">
@@ -152,6 +195,15 @@ export function LancamentosPadrao() {
                 ))
               )}
             </TableBody>
+            {anyActive && (
+              <tfoot>
+                <tr>
+                  <td colSpan={3} className={stickyFoot + " p-2 whitespace-nowrap"}>Subtotal ({filtered.length})</td>
+                  <td className={stickyFoot + " p-2 text-right whitespace-nowrap"}>{formatBRL(total)}</td>
+                  <td colSpan={COLUMNS.length - 3} className={stickyFoot + " p-2"} />
+                </tr>
+              </tfoot>
+            )}
           </table>
           </div>
         </CardContent>

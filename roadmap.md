@@ -2,7 +2,9 @@
 
 ## Atualizações do financeiro externo
 
-- [ ] Comparar e copiar as atualizações financeiras do hub-finance-master, preservando o render.os — bloqueado: o GitHub autorizado como renderhub-code retorna 404 para syerrodrigues-coder/hub-finance-master; o repositório não consta entre os seis acessíveis. Depende de conceder acesso de leitura a renderhub-code ou enviar o ZIP atualizado.
+- [x] Comparar e copiar as atualizações financeiras de renderhub-code/hub-finance-master (main e06c0bba): visão anual do dashboard, indicadores do fluxo, análises acima de 20%, filtros por coluna, orçamento Union 2027 e aceitação de sugestões no De/Para. Preservados shell, marcas, acessos e caixa da Nortrip; DRE não reintroduzida.
+
+Validação com conta temporária limitada à Union: importação de três lançamentos, filtro e subtotal, dashboard anual, análise de +50%, orçamento salvo/reaberto/aplicado no fluxo/revertido e sugestão de De/Para aceita/reaberta. Registros e acessos de teste removidos. As outras cinco marcas permanecem sem lançamentos: código do GitHub não inclui os dados do outro banco. Publicação não realizada.
 
 - [x] Mostrar endpoints e campos atuais e futuros antes de alterar o cálculo.
 - [x] Aprovar a mudança das fontes e dos cálculos apresentada no plano.

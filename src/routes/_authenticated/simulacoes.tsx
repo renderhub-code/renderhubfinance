@@ -6,6 +6,7 @@ import { useHubStore } from "@/lib/hub-store";
 import { useCompanyStore } from "@/lib/company-store";
 import { SimulacaoComercial } from "@/components/SimulacaoComercial";
 import { SimulacaoContas } from "@/components/SimulacaoContas";
+import { SimulacaoOrcamento } from "@/components/SimulacaoOrcamento";
 
 export const Route = createFileRoute("/_authenticated/simulacoes")({
   head: () => ({
@@ -37,7 +38,9 @@ function SimulacoesPage() {
         </p>
       </div>
 
-      {activeHubId === "dompablyto" ? (
+      {activeHubId === "union" ? (
+        companyId ? <SimulacaoOrcamento companyId={companyId} key={companyId} /> : null
+      ) : activeHubId === "dompablyto" ? (
         companyId ? (
           <SimulacaoContas companyId={companyId} />
         ) : (

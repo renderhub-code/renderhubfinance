@@ -8,6 +8,10 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     meta: [
       { title: "Dashboard · Financeiro — render.os" },
       { name: "description", content: "Visão geral financeira: caixa, entradas, saídas e resultado do período." },
+      { property: "og:title", content: "Dashboard · Financeiro — render.os" },
+      { property: "og:description", content: "Caixa, entradas, saídas e resultado por mês ou ano no render.os." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DashboardPage,

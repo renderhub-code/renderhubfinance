@@ -78,8 +78,10 @@ export function ImportarPlanoContas({ companyId, mappings, disabled }: Props) {
     try {
       const buffer = await file.arrayBuffer();
       const wb = XLSX.read(buffer, { type: "array" });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, blankrows: false });
+      const sheetName = wb.SheetNames[0];
+      const sheet = sheetName ? wb.Sheets[sheetName] : undefined;
+      if (!sheet) throw new Error("Planilha vazia");
+      const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, blankrows: false, raw: false, defval: "" });
 
       const seen = new Set<string>();
       const parsed: ParsedRow[] = [];
@@ -90,7 +92,7 @@ export function ImportarPlanoContas({ companyId, mappings, disabled }: Props) {
       for (const raw of matrix) {
         const code = normalize(raw?.[0]);
         const name = normalize(raw?.[1]);
-        if (!code) {
+        if (!code || /^\d+\.$/.test(code)) {
           discarded++;
           continue;
         }
