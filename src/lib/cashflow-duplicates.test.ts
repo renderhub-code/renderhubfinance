@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./test-expect";
-import { findEmptyImportCopies, swapDayMonth, type DupCandidate } from "./cashflow-duplicates";
+import { findEmptyImportCopies, groupImportBatches, swapDayMonth, type DupCandidate } from "./cashflow-duplicates";
 
 let n = 0;
 const tx = (date: string, value: number, notes: string | null, extra: Partial<DupCandidate> = {}): DupCandidate => ({
@@ -42,5 +42,24 @@ describe("cópias zeradas de importação", () => {
     const c2 = tx("2026-04-20", 0, null);
     const other = tx("2026-04-20", 0, null, { company_id: "render" });
     expect(findEmptyImportCopies([real, c1, c2, other]).length).toBe(1);
+  });
+});
+
+describe("lotes de importação", () => {
+  const row = (id: string, at: string, v: number, status = "realizado", type = "saida") => ({
+    id, created_at: at, type, status, amount_expected: v, amount_realized: status === "realizado" ? v : 0,
+  });
+  it("separa lotes por intervalo sem gravação e soma realizado e previsto à parte", () => {
+    const batches = groupImportBatches([
+      row("a", "2026-12-04T18:00:00.100Z", 100),
+      row("b", "2026-12-04T18:00:03.000Z", 50, "previsto", "entrada"),
+      row("c", "2026-12-04T21:31:00.000Z", 100),
+      row("d", "2026-12-04T21:31:01.000Z", 20, "realizado", "entrada"),
+    ]);
+    expect(batches.length).toBe(2);
+    expect(batches[0].ids).toEqual(["c", "d"]);
+    expect(batches[0].realized).toBe(-80);
+    expect(batches[1].open).toBe(50);
+    expect(batches[1].realized).toBe(-100);
   });
 });

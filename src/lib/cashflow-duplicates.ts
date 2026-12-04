@@ -68,3 +68,47 @@ export function findEmptyImportCopies(txs: DupCandidate[]): string[] {
   }
   return out;
 }
+
+export interface BatchCandidate {
+  id: string;
+  created_at: string;
+  type: string;
+  status: string;
+  amount_expected: number | string | null;
+  amount_realized: number | string | null;
+}
+
+export interface ImportBatch {
+  /** Horário do primeiro lançamento gravado no lote (ISO). */
+  start: string;
+  end: string;
+  ids: string[];
+  realized: number;
+  open: number;
+}
+
+/**
+ * Agrupa os lançamentos pela hora em que foram gravados: uma importação grava tudo em poucos
+ * segundos, então um intervalo maior que `gapMs` sem gravações separa um lote do outro.
+ * Valores com sinal (entrada +, saída −); realizado e previsto em aberto ficam separados.
+ */
+export function groupImportBatches(txs: BatchCandidate[], gapMs = 120_000): ImportBatch[] {
+  const sorted = [...txs].filter((t) => t.created_at).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const out: ImportBatch[] = [];
+  let cur: ImportBatch | null = null;
+  let last = 0;
+  for (const t of sorted) {
+    const at = Date.parse(t.created_at);
+    if (!cur || at - last > gapMs) {
+      cur = { start: t.created_at, end: t.created_at, ids: [], realized: 0, open: 0 };
+      out.push(cur);
+    }
+    last = at;
+    cur.end = t.created_at;
+    cur.ids.push(t.id);
+    const sign = t.type === "entrada" ? 1 : -1;
+    if (t.status === "realizado") cur.realized += sign * Number(t.amount_realized ?? 0);
+    else if (t.status === "previsto" || t.status === "atrasado") cur.open += sign * Number(t.amount_expected ?? 0);
+  }
+  return out.reverse();
+}
