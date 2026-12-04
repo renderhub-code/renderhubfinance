@@ -72,7 +72,13 @@ export function LancamentosPadrao() {
 
   const anyActive = Object.values(filters).some(isActive);
   const filtered = rows.filter((x) => x.r.every((v, i) => matches(filters[i], v)));
-  const total = filtered.reduce((s, x) => s + signedValue(x.t), 0);
+  // Realizado e previsto em aberto não se misturam: somar os dois não é caixa de nada.
+  const realizedTotal = filtered.reduce((s, x) => (x.t.status === "realizado" ? s + signedValue(x.t) : s), 0);
+  const openTotal = filtered.reduce(
+    (s, x) => (x.t.status === "previsto" || x.t.status === "atrasado" ? s + signedValue(x.t) : s),
+    0,
+  );
+  const hasOpen = filtered.some((x) => x.t.status === "previsto" || x.t.status === "atrasado");
 
   function display(r: (string | number)[]) {
     return r.map((v, i) => (KIND[i] === "date" ? formatDate(String(v)) : i === 3 ? formatBRL(Number(v)) : String(v)));
@@ -155,7 +161,8 @@ export function LancamentosPadrao() {
           <CardTitle className="text-base">Documentos</CardTitle>
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-sm text-muted-foreground">
-              {filtered.length} lançamento(s) · Total {formatBRL(total)}
+              {filtered.length} lançamento(s) · Realizado {formatBRL(realizedTotal)}
+              {hasOpen && <> · Previsto em aberto {formatBRL(openTotal)}</>}
             </span>
             {anyActive && (
               <Button variant="outline" size="sm" onClick={() => setFilters({})}>
@@ -199,7 +206,10 @@ export function LancamentosPadrao() {
               <tfoot>
                 <tr>
                   <td colSpan={3} className={stickyFoot + " p-2 whitespace-nowrap"}>Subtotal ({filtered.length})</td>
-                  <td className={stickyFoot + " p-2 text-right whitespace-nowrap"}>{formatBRL(total)}</td>
+                  <td className={stickyFoot + " p-2 text-right whitespace-nowrap"}>
+                    {formatBRL(realizedTotal)}
+                    {hasOpen && <span className="text-muted-foreground"> · previsto {formatBRL(openTotal)}</span>}
+                  </td>
                   <td colSpan={COLUMNS.length - 3} className={stickyFoot + " p-2"} />
                 </tr>
               </tfoot>
