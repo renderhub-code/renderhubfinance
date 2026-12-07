@@ -55,19 +55,29 @@ async function requestToken(body: Record<string, string>): Promise<TokenResponse
   return JSON.parse(text) as TokenResponse;
 }
 
-/** A integração Bling pertence à empresa Use Noronha. */
-async function getBlingCompanyId(): Promise<string> {
+/** Empresas que podem conectar uma conta Bling (slug em public.companies). */
+export const BLING_EMPRESAS = ["use-noronha", "dom-pablyto"] as const;
+export type BlingEmpresa = (typeof BLING_EMPRESAS)[number];
+
+const companyIds = new Map<string, string>();
+/** Id da empresa no banco a partir do slug. */
+export async function companyIdOf(slug: BlingEmpresa): Promise<string> {
+  const hit = companyIds.get(slug);
+  if (hit) return hit;
   const { data, error } = await supabaseAdmin
     .from("companies")
     .select("id")
-    .eq("slug", "use-noronha")
+    .eq("slug", slug)
     .maybeSingle();
-  if (error || !data) throw new Error("Empresa Use Noronha não encontrada.");
+  if (error || !data) throw new Error(`Empresa ${slug} não encontrada.`);
+  companyIds.set(slug, data.id);
   return data.id;
 }
 
-async function saveTokens(t: TokenResponse, userId?: string) {
-  const companyId = await getBlingCompanyId();
+/** A importação de lançamentos e o caixa do Bling são da Use Noronha. */
+const getBlingCompanyId = () => companyIdOf("use-noronha");
+
+async function saveTokens(t: TokenResponse, companyId: string, userId?: string) {
   const expiresAt = new Date(Date.now() + (t.expires_in ?? 3600) * 1000).toISOString();
   const { data: existing } = await supabaseAdmin
     .from("bling_tokens")
@@ -94,18 +104,17 @@ async function saveTokens(t: TokenResponse, userId?: string) {
   return expiresAt;
 }
 
-export async function exchangeCodeForTokens(code: string, userId: string) {
+export async function exchangeCodeForTokens(code: string, companyId: string, userId: string) {
   const { redirectUri } = creds();
   const tokens = await requestToken({
     grant_type: "authorization_code",
     code,
     redirect_uri: redirectUri,
   });
-  return saveTokens(tokens, userId);
+  return saveTokens(tokens, companyId, userId);
 }
 
-export async function getConnection() {
-  const companyId = await getBlingCompanyId();
+export async function getConnection(companyId: string) {
   const { data } = await supabaseAdmin
     .from("bling_tokens")
     .select("id, expires_at, updated_at, access_token, refresh_token")
@@ -116,27 +125,33 @@ export async function getConnection() {
 }
 
 /** Returns a valid access token, refreshing it when close to expiring. */
-export async function getAccessToken(): Promise<string> {
-  const conn = await getConnection();
+export async function getAccessToken(companyId: string, force = false): Promise<string> {
+  const conn = await getConnection(companyId);
   if (!conn) throw new Error("Bling não conectado.");
   const expiresAt = new Date(conn.expires_at).getTime();
-  if (expiresAt - Date.now() > 60_000) return conn.access_token;
+  if (!force && expiresAt - Date.now() > 60_000) return conn.access_token;
 
   const tokens = await requestToken({
     grant_type: "refresh_token",
     refresh_token: conn.refresh_token,
   });
-  await saveTokens(tokens);
+  await saveTokens(tokens, companyId);
   return tokens.access_token;
 }
 
-export async function blingFetch(path: string, params?: Record<string, string>) {
+/** Chama a API do Bling com a conta da empresa (sem empresa: Use Noronha). */
+export async function blingFetch(
+  path: string,
+  params?: Record<string, string>,
+  companyId?: string,
+) {
+  const company = companyId ?? (await getBlingCompanyId());
   const url = new URL(`${BLING_API_BASE}${path.startsWith("/") ? path : `/${path}`}`);
   for (const [k, v] of Object.entries(params ?? {})) {
     if (v !== "" && v != null) url.searchParams.set(k, v);
   }
   for (let attempt = 0; attempt < 4; attempt++) {
-    const token = await getAccessToken();
+    const token = await getAccessToken(company);
     const res = await fetch(url.toString(), {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     });
@@ -155,24 +170,29 @@ export async function blingFetch(path: string, params?: Record<string, string>) 
   throw new Error("Erro na API do Bling (429).");
 }
 
-export async function saveState(state: string, userId: string) {
-  await supabaseAdmin.from("bling_oauth_states").insert({ state, user_id: userId });
+export async function saveState(state: string, userId: string, companyId: string) {
+  const { error } = await supabaseAdmin
+    .from("bling_oauth_states")
+    .insert({ state, user_id: userId, company_id: companyId } as never);
+  if (error) throw new Error(error.message);
 }
 
-export async function consumeState(state: string, userId: string) {
+/** Valida o state do OAuth e devolve a empresa que pediu a conexão (ou null). */
+export async function consumeState(state: string, userId: string): Promise<string | null> {
   const { data } = await supabaseAdmin
     .from("bling_oauth_states")
-    .select("state, user_id, created_at")
+    .select("state, user_id, created_at, company_id")
     .eq("state", state)
     .maybeSingle();
-  if (!data || data.user_id !== userId) return false;
+  const row = data as { user_id: string; created_at: string; company_id: string | null } | null;
+  if (!row || row.user_id !== userId) return null;
   await supabaseAdmin.from("bling_oauth_states").delete().eq("state", state);
-  const age = Date.now() - new Date(data.created_at).getTime();
-  return age < 15 * 60 * 1000;
+  const age = Date.now() - new Date(row.created_at).getTime();
+  if (age >= 15 * 60 * 1000) return null;
+  return row.company_id ?? (await getBlingCompanyId());
 }
 
-export async function clearConnection() {
-  const companyId = await getBlingCompanyId();
+export async function clearConnection(companyId: string) {
   await supabaseAdmin.from("bling_tokens").delete().eq("company_id", companyId);
 }
 
@@ -301,23 +321,35 @@ async function resolveSettlement(
     return { status: "cancelado", settledDate: null, amountRealized: 0 };
   }
   if (PAID_SITUACOES.has(situacao)) {
-    return { status: "realizado", settledDate: (r.vencimento as string) ?? null, amountRealized: valor };
+    return {
+      status: "realizado",
+      settledDate: (r.vencimento as string) ?? null,
+      amountRealized: valor,
+    };
   }
   if (PARTIAL_SITUACOES.has(situacao)) {
     try {
       const json = await blingFetch(`/contas/${prefix}/${r.id}`);
       const saldo = Number(json?.data?.saldo);
       const realized = Number.isFinite(saldo) ? Math.max(0, valor - saldo) : valor;
-      return { status: "realizado", settledDate: (r.vencimento as string) ?? null, amountRealized: realized };
+      return {
+        status: "realizado",
+        settledDate: (r.vencimento as string) ?? null,
+        amountRealized: realized,
+      };
     } catch (err) {
       console.error("[Bling] saldo parcial", prefix, r.id, err);
-      return { status: "realizado", settledDate: (r.vencimento as string) ?? null, amountRealized: valor };
+      return {
+        status: "realizado",
+        settledDate: (r.vencimento as string) ?? null,
+        amountRealized: valor,
+      };
     }
   }
   return { status: "previsto", settledDate: null, amountRealized: 0 };
 }
 
-export async function importBlingYear(year: number, userId: string) {
+export async function importBlingYear(year: number, userId: string | null) {
   const companyId = await getBlingCompanyId();
   const [receber, pagar, categorias, mappings] = await Promise.all([
     fetchAllContas("/contas/receber", year),
@@ -341,14 +373,19 @@ export async function importBlingYear(year: number, userId: string) {
       return {
         company_id: companyId,
         account_id: resolveAccount(r, type),
-        entry_date: (r.dataEmissao && r.dataEmissao !== "0000-00-00" ? r.dataEmissao : r.vencimento) as string,
+        entry_date: (r.dataEmissao && r.dataEmissao !== "0000-00-00"
+          ? r.dataEmissao
+          : r.vencimento) as string,
         due_date: r.vencimento as string,
         settled_date: settlement.settledDate,
         type,
         status: settlement.status,
         amount_expected: valor,
         amount_realized: settlement.amountRealized,
-        description: r.historico || r.contato?.nome || (type === "entrada" ? "Conta a receber (Bling)" : "Conta a pagar (Bling)"),
+        description:
+          r.historico ||
+          r.contato?.nome ||
+          (type === "entrada" ? "Conta a receber (Bling)" : "Conta a pagar (Bling)"),
         notes: r.contato?.nome ?? null,
         created_by: userId,
         external_source: `bling:${prefix}`,
@@ -361,13 +398,22 @@ export async function importBlingYear(year: number, userId: string) {
 
   // Paginado: o banco devolve no máximo 1.000 linhas por consulta.
   const existing: Array<{
-    id: string; external_source: string | null; external_id: string | null; status: string;
-    amount_expected: number; amount_realized: number; due_date: string | null; entry_date: string; settled_date: string | null;
+    id: string;
+    external_source: string | null;
+    external_id: string | null;
+    status: string;
+    amount_expected: number;
+    amount_realized: number;
+    due_date: string | null;
+    entry_date: string;
+    settled_date: string | null;
   }> = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabaseAdmin
       .from("transactions")
-      .select("id, external_source, external_id, status, amount_expected, amount_realized, due_date, entry_date, settled_date")
+      .select(
+        "id, external_source, external_id, status, amount_expected, amount_realized, due_date, entry_date, settled_date",
+      )
       .eq("company_id", companyId)
       .not("external_id", "is", null)
       .order("id")
@@ -377,9 +423,7 @@ export async function importBlingYear(year: number, userId: string) {
     if (!data || data.length < 1000) break;
   }
 
-  const existingByKey = new Map(
-    existing.map((e) => [`${e.external_source}|${e.external_id}`, e]),
-  );
+  const existingByKey = new Map(existing.map((e) => [`${e.external_source}|${e.external_id}`, e]));
 
   // Remove repetições vindas da paginação do Bling.
   const seen = new Set<string>();
@@ -499,4 +543,3 @@ export async function reclassifyBlingYear(_year: number) {
 
   return { reclassified, pending: count ?? 0 };
 }
-

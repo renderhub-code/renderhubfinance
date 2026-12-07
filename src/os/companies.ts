@@ -1,14 +1,15 @@
 /**
  * render.os — registro único das operações e marcas do Grupo Render Hub.
  *
- * O grupo tem 4 operações; cada uma reúne uma ou mais das 6 marcas (GROUP_COMPANIES).
+ * O grupo tem 4 operações; cada uma reúne uma ou mais das 8 marcas (GROUP_COMPANIES).
  * Toda tela que precisa saber "quais operações/marcas existem" lê daqui.
- * `slug` é a chave no banco (tabela public.companies). Use Noronha virou Nortrip,
- * mas o slug `use-noronha` foi mantido porque a integração Bling e o plano de contas
- * próprio dependem dele — trocar o slug exige migrar esses pontos juntos.
+ * `slug` é a chave no banco (tabela public.companies). Use Noronha (`noronha`, slug
+ * `use-noronha`) e Nortrip (`nortrip`, slug `nortrip`) são empresas separadas desde
+ * 07/12/2026; antes a Use Noronha aparecia com o nome Nortrip.
  */
 
-export type CompanyId = "union" | "render" | "nortrip" | "dompablyto" | "erks" | "sxpaper" | "aef";
+export type CompanyId =
+  "union" | "render" | "noronha" | "nortrip" | "dompablyto" | "erks" | "sxpaper" | "aef";
 export type OperationId = "union" | "render" | "erks" | "use-noronha";
 export type WorkspaceId = "grupo" | CompanyId;
 
@@ -24,8 +25,10 @@ export interface GroupCompany {
   /** Cor de identificação (avatar/indicador), não substitui a marca da empresa. */
   color: string;
   initials: string;
-  /** Financeiro integrado ao Bling (telas próprias). */
+  /** Financeiro com telas próprias alimentadas pelo Bling (caixa e lançamentos). */
   bling?: boolean;
+  /** Pode conectar uma conta Bling em Financeiro › Integração Bling. */
+  blingConexao?: boolean;
   /** Símbolo quadrado da marca (avatar no seletor de empresa). */
   mark?: string;
   /** Logo completo (cabeçalhos). */
@@ -66,19 +69,31 @@ export const GROUP_COMPANIES: GroupCompany[] = [
     description: "Indústria e distribuição de alimentos — varejo e food service.",
     color: "#DC2626",
     initials: "DP",
+    blingConexao: true,
     mark: "/brand/dompablyto-mark.png",
     logo: "/brand/dompablyto-logo.png",
+  },
+  {
+    id: "noronha",
+    operation: "use-noronha",
+    name: "Use Noronha",
+    slug: "use-noronha",
+    sector: "Turismo",
+    description: "Turismo em Fernando de Noronha.",
+    color: "#0E7490",
+    initials: "UN",
+    bling: true,
+    blingConexao: true,
   },
   {
     id: "nortrip",
     operation: "use-noronha",
     name: "Nortrip",
-    slug: "use-noronha",
+    slug: "nortrip",
     sector: "Turismo",
-    description: "Turismo e viagens corporativas.",
+    description: "Viagens corporativas.",
     color: "#1C2340",
     initials: "NT",
-    bling: true,
     mark: "/brand/nortrip-mark.png",
     logo: "/brand/nortrip-logo.png",
   },
@@ -128,7 +143,9 @@ export const GROUP_OPERATIONS: GroupOperation[] = [
   { id: "use-noronha", name: "Use Noronha" },
 ];
 
-export function getOperation(id: OperationId | string | null | undefined): GroupOperation | undefined {
+export function getOperation(
+  id: OperationId | string | null | undefined,
+): GroupOperation | undefined {
   return GROUP_OPERATIONS.find((o) => o.id === id);
 }
 

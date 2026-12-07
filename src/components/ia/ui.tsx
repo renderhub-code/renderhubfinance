@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { DatabaseZap, Eye, Loader2, Lock } from "lucide-react";
 import { useIaMe, STATUS_COLOR, STATUS_TONE } from "@/os/ia/data";
-import { getCompany } from "@/os/companies";
+import { getCompany, GROUP_COMPANIES } from "@/os/companies";
 import { cn } from "@/lib/utils";
 
 export function StatusPill({ s }: { s: string }) {
@@ -24,7 +24,7 @@ export function StatusPill({ s }: { s: string }) {
 /** Siglas coloridas das empresas do grupo atendidas por uma entrega. */
 export function EmpresaChips({ ids, max = 6 }: { ids: string[]; max?: number }) {
   const cs = ids.map((id) => getCompany(id)).filter(Boolean);
-  if (cs.length === 6)
+  if (cs.length === GROUP_COMPANIES.length)
     return <span className="text-xs font-medium text-muted-foreground">Todo o grupo</span>;
   return (
     <div className="flex -space-x-1">

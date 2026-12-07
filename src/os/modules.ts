@@ -18,7 +18,7 @@ export interface ModuleItem {
   to: string;
   label: string;
   icon: LucideIcon;
-  /** Restringe o item a certos workspaces (ex.: integração Bling só na Nortrip). */
+  /** Restringe o item a certos workspaces (ex.: integração Bling só onde há conta Bling). */
   only?: WorkspaceId[];
   /** Esconde o item no workspace consolidado do grupo. */
   hideInGroup?: boolean;
@@ -81,7 +81,7 @@ export const MODULES: OsModule[] = [
       { to: "/simulacoes", label: "Simulações", icon: FlaskConical, hideInGroup: true, perm: "fin.simulacoes" },
       { to: "/plano-de-contas", label: "Plano de contas", icon: ListTree, hideInGroup: true, perm: "fin.plano" },
       { to: "/centros-de-custo", label: "Centros de custo", icon: Building2, hideInGroup: true, perm: "fin.centros" },
-      { to: "/financeiro", label: "Integração Bling", icon: PlugZap, only: ["nortrip"], perm: "fin.bling" },
+      { to: "/financeiro", label: "Integração Bling", icon: PlugZap, only: ["noronha", "dompablyto"], perm: "fin.bling" },
     ],
   },
   {
@@ -202,7 +202,7 @@ export function moduleHasAccess(mod: OsModule, nivelNo: NivelFn, isAdmin: boolea
   return mod.items.some((i) => {
     if (i.adminOnly) return isAdmin;
     if (!i.perm) return true;
-    const lugares: WorkspaceId[] = i.escopo ? [i.escopo] : (i.only ?? ["render", "union", "dompablyto", "nortrip", "erks", "sxpaper", "aef"]);
+    const lugares: WorkspaceId[] = i.escopo ? [i.escopo] : (i.only ?? ["render", "union", "dompablyto", "noronha", "nortrip", "erks", "sxpaper", "aef"]);
     return lugares.some((w) => nivelNo(w, i.perm!) >= 1);
   });
 }

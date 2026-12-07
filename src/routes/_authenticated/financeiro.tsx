@@ -15,18 +15,33 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Download, Loader2, PlugZap, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
-
+import { useHubStore } from "@/lib/hub-store";
+import { getCompany } from "@/os/companies";
 
 export const Route = createFileRoute("/_authenticated/financeiro")({
   head: () => ({
     meta: [
       { title: "Financeiro Bling — RenderHub Finance" },
-      { name: "description", content: "Contas a pagar, contas a receber, notas fiscais e pedidos sincronizados do Bling." },
+      {
+        name: "description",
+        content:
+          "Contas a pagar, contas a receber, notas fiscais e pedidos sincronizados do Bling.",
+      },
       { property: "og:title", content: "Financeiro Bling — RenderHub Finance" },
-      { property: "og:description", content: "Acompanhe contas a pagar e a receber direto da sua conta Bling." },
+      {
+        property: "og:description",
+        content: "Acompanhe contas a pagar e a receber direto da sua conta Bling.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -54,7 +69,9 @@ function fmtDate(v: unknown): string {
 
 function fmtMoney(v: unknown): string {
   const n = Number(v);
-  return Number.isFinite(n) ? n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—";
+  return Number.isFinite(n)
+    ? n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+    : "—";
 }
 
 const SITUACAO_CONTA: Record<number, string> = {
@@ -104,8 +121,11 @@ const COLS: Record<string, Col[]> = {
 };
 
 function DetailView({ detail }: { detail: unknown }) {
-  if (!detail || typeof detail !== "object") return <p className="text-sm text-muted-foreground">Sem detalhes.</p>;
-  const entries = Object.entries(detail as Record<string, unknown>).filter(([, v]) => v != null && v !== "");
+  if (!detail || typeof detail !== "object")
+    return <p className="text-sm text-muted-foreground">Sem detalhes.</p>;
+  const entries = Object.entries(detail as Record<string, unknown>).filter(
+    ([, v]) => v != null && v !== "",
+  );
   return (
     <dl className="grid grid-cols-[160px_1fr] gap-x-4 gap-y-1.5 text-sm">
       {entries.map(([k, v]) => (
@@ -118,16 +138,16 @@ function DetailView({ detail }: { detail: unknown }) {
   );
 }
 
-function ResourceTable({ resource }: { resource: BlingResource }) {
+function ResourceTable({ resource, empresa }: { resource: BlingResource; empresa: string }) {
   const proxy = useServerFn(blingApiProxy);
   const [detailId, setDetailId] = useState<string | null>(null);
   const q = useQuery({
-    queryKey: ["bling", resource],
-    queryFn: () => proxy({ data: { resource } }),
+    queryKey: ["bling", empresa, resource],
+    queryFn: () => proxy({ data: { empresa, resource } }),
   });
   const detailQuery = useQuery({
-    queryKey: ["bling", resource, "detail", detailId],
-    queryFn: () => proxy({ data: { resource, id: detailId! } }),
+    queryKey: ["bling", empresa, resource, "detail", detailId],
+    queryFn: () => proxy({ data: { empresa, resource, id: detailId! } }),
     enabled: detailId != null,
   });
 
@@ -145,7 +165,8 @@ function ResourceTable({ resource }: { resource: BlingResource }) {
     return <p className="py-6 text-sm text-destructive">{(q.error as Error).message}</p>;
   }
   const rows = (q.data?.rows ?? []) as Row[];
-  if (rows.length === 0) return <p className="py-6 text-sm text-muted-foreground">Nenhum registro retornado.</p>;
+  if (rows.length === 0)
+    return <p className="py-6 text-sm text-muted-foreground">Nenhum registro retornado.</p>;
 
   return (
     <>
@@ -205,7 +226,36 @@ function ResourceTable({ resource }: { resource: BlingResource }) {
   );
 }
 
+/** Empresa ativa com conta Bling própria (Use Noronha, Dom Pablyto). */
 function FinanceiroPage() {
+  const activeHubId = useHubStore((s) => s.activeHubId);
+  const company = getCompany(activeHubId);
+  if (!company?.blingConexao) {
+    return (
+      <div className="py-16 text-center text-sm text-muted-foreground">
+        Selecione uma empresa com conta Bling (Use Noronha ou Dom Pablyto) para ver a integração.
+      </div>
+    );
+  }
+  return (
+    <FinanceiroEmpresa
+      key={company.slug}
+      empresa={company.slug}
+      nome={company.name}
+      importa={!!company.bling}
+    />
+  );
+}
+
+function FinanceiroEmpresa({
+  empresa,
+  nome,
+  importa,
+}: {
+  empresa: string;
+  nome: string;
+  importa: boolean;
+}) {
   const qc = useQueryClient();
   const status = useServerFn(getBlingStatus);
   const start = useServerFn(startBlingAuth);
@@ -216,10 +266,13 @@ function FinanceiroPage() {
 
   const [tab, setTab] = useState<BlingResource>("contas-receber");
 
-  const statusQuery = useQuery({ queryKey: ["bling-status"], queryFn: () => status({}) });
+  const statusQuery = useQuery({
+    queryKey: ["bling-status", empresa],
+    queryFn: () => status({ data: { empresa } }),
+  });
 
   const connectMutation = useMutation({
-    mutationFn: () => start({}),
+    mutationFn: () => start({ data: { empresa } }),
     onSuccess: (r) => {
       window.location.href = r.url;
     },
@@ -227,7 +280,7 @@ function FinanceiroPage() {
   });
 
   const disconnectMutation = useMutation({
-    mutationFn: () => disconnect({}),
+    mutationFn: () => disconnect({ data: { empresa } }),
     onSuccess: () => {
       toast.success("Bling desconectado.");
       qc.invalidateQueries({ queryKey: ["bling-status"] });
@@ -276,13 +329,13 @@ function FinanceiroPage() {
 
   const connected = statusQuery.data?.connected === true;
 
-
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Financeiro (Bling) — Use Noronha</h1>
+        <h1 className="text-2xl font-semibold">Integração Bling — {nome}</h1>
         <p className="text-sm text-muted-foreground">
-          Contas a pagar e a receber, notas fiscais e pedidos da empresa Use Noronha, direto da sua conta Bling.
+          Contas a pagar e a receber, notas fiscais e pedidos da {nome}, direto da conta Bling dela.
+          {importa && " Os lançamentos e o caixa são atualizados sozinhos todo dia de madrugada."}
         </p>
       </div>
 
@@ -320,15 +373,16 @@ function FinanceiroPage() {
         </CardHeader>
       </Card>
 
-      {connected && (
+      {connected && importa && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
             <div>
               <CardTitle className="text-base">Importar para Lançamentos</CardTitle>
               <CardDescription>
-                Traz as contas a pagar e a receber de {year} para os Lançamentos da Use Noronha, alimentando
-                Dashboard e Fluxo de Caixa. Registros já importados não são duplicados — se o status mudar no
-                Bling (pago, cancelado, etc.), o lançamento existente é atualizado.
+                Traz as contas a pagar e a receber de {year} para os Lançamentos da Use Noronha,
+                alimentando Dashboard e Fluxo de Caixa. Registros já importados não são duplicados —
+                se o status mudar no Bling (pago, cancelado, etc.), o lançamento existente é
+                atualizado.
               </CardDescription>
             </div>
             <div className="flex gap-2">
@@ -357,8 +411,6 @@ function FinanceiroPage() {
         </Card>
       )}
 
-
-
       {connected && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -366,7 +418,7 @@ function FinanceiroPage() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => qc.invalidateQueries({ queryKey: ["bling", tab] })}
+              onClick={() => qc.invalidateQueries({ queryKey: ["bling", empresa, tab] })}
             >
               <RefreshCw className="h-4 w-4 mr-2" /> Atualizar
             </Button>
@@ -382,7 +434,7 @@ function FinanceiroPage() {
               </TabsList>
               {TABS.map((t) => (
                 <TabsContent key={t.id} value={t.id}>
-                  {tab === t.id && <ResourceTable resource={t.id} />}
+                  {tab === t.id && <ResourceTable resource={t.id} empresa={empresa} />}
                 </TabsContent>
               ))}
             </Tabs>

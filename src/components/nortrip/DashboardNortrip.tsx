@@ -20,7 +20,7 @@ const diasDepois = (n: number) => new Date(Date.now() + n * 864e5).toISOString()
 const dataBR = (d: string) => d.slice(0, 10).split("-").reverse().join("/");
 
 /**
- * Dashboard da Nortrip. O caixa vem do mesmo extrato sincronizado do Bling que
+ * Dashboard da Use Noronha. O caixa vem do mesmo extrato sincronizado do Bling que
  * alimenta o Fluxo de Caixa (os números batem entre as duas telas). Os títulos
  * do Bling entram só onde são títulos: faturado no mês e contas em aberto.
  */
@@ -107,9 +107,9 @@ export function DashboardNortrip() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-center gap-3.5">
-          <img src="/brand/nortrip-logo.png" alt="Nortrip" className="h-14 w-14 shrink-0 rounded-xl" />
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#0E7490] text-lg font-semibold text-white">UN</span>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Dashboard · Nortrip</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Dashboard · Use Noronha</h1>
             <p className="text-sm text-muted-foreground">Caixa de {MESES[m]} de {year}, realizado x previsto, a partir do extrato do Bling.</p>
           </div>
         </div>

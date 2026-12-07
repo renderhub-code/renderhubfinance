@@ -12,7 +12,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "render.os — Grupo Render Hub" },
-      { name: "description", content: "Sistema que unifica as 4 operações e 6 marcas do Grupo Render Hub: Render Comex, Union Contadores, Dom Pablyto, Nortrip, ERKS e SX Paper." },
+      { name: "description", content: "Sistema que unifica as 4 operações e 8 marcas do Grupo Render Hub: Render Comex, Union Contadores, Dom Pablyto, A&F, Use Noronha, Nortrip, ERKS e SX Paper." },
       { property: "og:title", content: "render.os" },
       { property: "og:description", content: "Quatro operações. Seis marcas. Um só sistema." },
       { property: "og:type", content: "website" },
@@ -124,7 +124,7 @@ function Landing() {
         <div className="ros-reveal mx-auto max-w-7xl px-6">
           <Eyebrow>O ecossistema</Eyebrow>
           <h2 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            Quatro operações, seis marcas. Todas no mesmo sistema.
+            Quatro operações, oito marcas. Todas no mesmo sistema.
           </h2>
         </div>
         <div className="relative mt-12 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
@@ -188,7 +188,7 @@ function Landing() {
       <section className="relative z-10 mx-auto max-w-7xl px-6 pb-28">
         <div className="grid gap-8 md:grid-cols-3">
           {[
-            { icon: Layers, t: "Um só lugar", d: "Quatro operações, seis marcas, um login, um padrão. Sem planilhas soltas entre elas." },
+            { icon: Layers, t: "Um só lugar", d: "Quatro operações, oito marcas, um login, um padrão. Sem planilhas soltas entre elas." },
             { icon: Zap, t: "Tempo real", d: "Integração com o Bling e sincronização automática do caixa e das contas." },
             { icon: ShieldCheck, t: "Acesso por marca", d: "Cada pessoa vê o que precisa: por marca, unidade ou consolidado." },
           ].map((p, i) => (

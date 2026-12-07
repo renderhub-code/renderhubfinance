@@ -17,8 +17,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
 });
 
-/** A Nortrip usa o caixa sincronizado do Bling; as demais empresas usam a estrutura padrão do hub. */
+/** A Use Noronha usa o caixa sincronizado do Bling; as demais empresas usam a estrutura padrão do hub. */
 function DashboardPage() {
   const activeHubId = useHubStore((s) => s.activeHubId);
-  return activeHubId === "nortrip" ? <DashboardNortrip /> : <DashboardPadrao />;
+  return activeHubId === "noronha" ? <DashboardNortrip /> : <DashboardPadrao />;
 }

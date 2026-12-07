@@ -5,7 +5,7 @@ import { cashDate, cashKind } from "./cashflow-rules";
 const COMPANY = "0c3d7a6e-24bc-4ea1-9009-2112a2f31f6a";
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-export async function beginCashSync(year: number, userId: string) {
+export async function beginCashSync(year: number, userId: string | null) {
   const { data, error } = await supabaseAdmin.from("cashflow_syncs").insert({ company_id: COMPANY, year, created_by: userId }).select("id").single();
   if (error) throw error;
   return data;

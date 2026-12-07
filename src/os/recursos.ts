@@ -36,7 +36,7 @@ export const RECURSOS: Recurso[] = [
   { key: "fin.simulacoes", label: "Simulações", modulo: "Financeiro", empresas: TODAS, edita: "criar e editar cenários" },
   { key: "fin.plano", label: "Plano de contas", modulo: "Financeiro", empresas: TODAS, edita: "contas e de-para" },
   { key: "fin.centros", label: "Centros de custo", modulo: "Financeiro", empresas: TODAS, edita: "criar e editar" },
-  { key: "fin.bling", label: "Integração Bling", modulo: "Financeiro", empresas: ["nortrip"], edita: "conectar e sincronizar" },
+  { key: "fin.bling", label: "Integração Bling", modulo: "Financeiro", empresas: ["noronha", "dompablyto"], edita: "conectar e sincronizar" },
 
   { key: "con.painel", label: "Painel", modulo: "Operacional", empresas: ["union"] },
   { key: "con.atividades", label: "Atividades", modulo: "Operacional", empresas: ["union"], edita: "abrir e atualizar atividades" },

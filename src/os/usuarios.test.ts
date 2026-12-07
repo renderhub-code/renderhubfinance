@@ -18,12 +18,12 @@ test("conta com senha provisória aparece como provisória até a pessoa trocar"
 const vazio = { Financeiro: "nao", Operacional: "nao", RH: "nao", IA: "nao" } as const;
 
 test("módulo marcado libera ver e editar todas as telas dele nas marcas marcadas", () => {
-  const { gravar, remover } = acessosDaSelecao([], { marcas: ["nortrip", "erks"], modulos: { ...vazio, Financeiro: "sim" } });
+  const { gravar, remover } = acessosDaSelecao([], { marcas: ["noronha", "erks"], modulos: { ...vazio, Financeiro: "sim" } });
   assert.equal(remover.length, 0);
   assert.ok(gravar.every((g) => g.nivel === 2));
   assert.deepEqual(gravar.filter((g) => g.empresa === "erks").map((g) => g.recurso).sort(), ["fin.centros", "fin.dashboard", "fin.fluxo", "fin.lancamentos", "fin.plano", "fin.simulacoes"]);
-  assert.ok(gravar.some((g) => g.empresa === "nortrip" && g.recurso === "fin.bling"));
-  assert.ok(gravar.every((g) => g.empresa === "nortrip" || g.empresa === "erks"));
+  assert.ok(gravar.some((g) => g.empresa === "noronha" && g.recurso === "fin.bling"));
+  assert.ok(gravar.every((g) => g.empresa === "noronha" || g.empresa === "erks"));
 });
 
 test("desmarcar a marca ou o módulo tira o acesso", () => {

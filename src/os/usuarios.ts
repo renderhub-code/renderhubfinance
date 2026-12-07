@@ -76,7 +76,7 @@ export const SELECAO_VAZIA: SelecaoAcesso = { marcas: [], modulos: { Financeiro:
 
 const estadoSchema = z.enum(["sim", "nao", "parcial"]);
 export const selecaoSchema = z.object({
-  marcas: z.array(z.enum(["union", "render", "nortrip", "dompablyto", "erks", "sxpaper", "aef"])).max(7),
+  marcas: z.array(z.enum(["union", "render", "noronha", "nortrip", "dompablyto", "erks", "sxpaper", "aef"])).max(8),
   modulos: z.object({ Financeiro: estadoSchema, Operacional: estadoSchema, RH: estadoSchema, IA: estadoSchema }),
 });
 export const salvarAcessosSchema = z.object({ userId: z.string().uuid(), selecao: selecaoSchema });

@@ -8,7 +8,7 @@ import { withOpeningBalance } from "@/lib/cashflow-blocks";
 /**
  * Fluxo de caixa Padrão já com o saldo inicial de 01/01 aplicado.
  * Fonte única para Fluxo de Caixa e Dashboard: os dois mostram o mesmo saldo.
- * O caixa da Nortrip (Bling) tem tela própria; o saldo inicial dela não entra no consolidado Padrão.
+ * O caixa da Use Noronha (Bling) tem tela própria; o saldo inicial dela não entra no consolidado Padrão.
  */
 export function useCashFlowWithOpening() {
   const cf = useCashFlow();
