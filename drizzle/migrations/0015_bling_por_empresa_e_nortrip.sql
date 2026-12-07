@@ -124,7 +124,7 @@ SELECT cron.schedule(
   '*/5 6-10 * * *',
   $cron$
   SELECT net.http_post(
-    url := 'https://renderhubfinance.lovable.app/api/public/hooks/bling-daily-import',
+    url := 'https://render-os.hef.seg.br/api/public/hooks/bling-daily-import',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'x-cron-secret', (SELECT valor FROM public.os_segredos WHERE nome = 'bling_cron')

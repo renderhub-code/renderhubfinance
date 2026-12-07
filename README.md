@@ -4,7 +4,7 @@ quero replicar essa plataforma
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://renderhubfinance.lovable.app
+**Live app**: https://render-os.hef.seg.br
 
 ## Build with Lovable
 
