@@ -104,6 +104,54 @@ async function saveTokens(t: TokenResponse, companyId: string, userId?: string) 
   return expiresAt;
 }
 
+/** Identifica a conta Bling do token (CNPJ ou id). Null se o Bling não informar. */
+async function contaBling(accessToken: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${BLING_API_BASE}/empresas/me/dados-basicos`, {
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: { id?: unknown; cnpj?: unknown } };
+    const d = json?.data;
+    const chave = String(d?.cnpj ?? d?.id ?? "").replace(/\D/g, "");
+    return chave || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * O Bling autoriza a conta em que o navegador está logado. Se essa conta já estiver
+ * ligada a outra empresa do grupo, recusa — senão uma empresa passaria a ver os dados da outra.
+ */
+async function conferirContaUnica(accessToken: string, companyId: string) {
+  const nova = await contaBling(accessToken);
+  if (!nova) return;
+  const { data: outras } = await supabaseAdmin
+    .from("bling_tokens")
+    .select("company_id")
+    .neq("company_id", companyId);
+  for (const o of outras ?? []) {
+    if (!o.company_id) continue;
+    let token: string;
+    try {
+      token = await getAccessToken(o.company_id);
+    } catch {
+      continue;
+    }
+    if ((await contaBling(token)) !== nova) continue;
+    const { data: emp } = await supabaseAdmin
+      .from("companies")
+      .select("name")
+      .eq("id", o.company_id)
+      .maybeSingle();
+    throw new Error(
+      `Essa conta Bling já está conectada à ${emp?.name ?? "outra empresa"}. ` +
+        "Saia do Bling (ou use uma janela anônima), entre com o login da empresa certa e conecte de novo.",
+    );
+  }
+}
+
 export async function exchangeCodeForTokens(code: string, companyId: string, userId: string) {
   const { redirectUri } = creds();
   const tokens = await requestToken({
@@ -111,6 +159,7 @@ export async function exchangeCodeForTokens(code: string, companyId: string, use
     code,
     redirect_uri: redirectUri,
   });
+  await conferirContaUnica(tokens.access_token, companyId);
   return saveTokens(tokens, companyId, userId);
 }
 
