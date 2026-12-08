@@ -104,20 +104,43 @@ async function saveTokens(t: TokenResponse, companyId: string, userId?: string) 
   return expiresAt;
 }
 
-/** Identifica a conta Bling do token (CNPJ ou id). Null se o Bling não informar. */
-async function contaBling(accessToken: string): Promise<string | null> {
+async function blingGet(accessToken: string, path: string): Promise<unknown> {
   try {
-    const res = await fetch(`${BLING_API_BASE}/empresas/me/dados-basicos`, {
+    const res = await fetch(`${BLING_API_BASE}${path}`, {
       headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
     });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { data?: { id?: unknown; cnpj?: unknown } };
-    const d = json?.data;
-    const chave = String(d?.cnpj ?? d?.id ?? "").replace(/\D/g, "");
-    return chave || null;
+    if (!res.ok) {
+      console.warn("[Bling] conferência de conta", path, res.status);
+      return null;
+    }
+    return await res.json();
   } catch {
     return null;
   }
+}
+
+/**
+ * "Impressão digital" da conta Bling do token: CNPJ (quando o app tem acesso aos dados da
+ * empresa) e os ids das contas a pagar/receber mais recentes — ids do Bling não se repetem
+ * entre contas, então ids em comum = mesma conta.
+ */
+async function digitalBling(accessToken: string) {
+  const ids = new Set<string>();
+  const basicos = (await blingGet(accessToken, "/empresas/me/dados-basicos")) as {
+    data?: { cnpj?: unknown };
+  } | null;
+  const cnpj = String(basicos?.data?.cnpj ?? "").replace(/\D/g, "") || null;
+  for (const path of ["/contas/receber?limite=20", "/contas/pagar?limite=20"]) {
+    const r = (await blingGet(accessToken, path)) as { data?: { id?: unknown }[] } | null;
+    for (const item of r?.data ?? []) if (item?.id != null) ids.add(`${path}:${item.id}`);
+  }
+  return { cnpj, ids };
+}
+
+function mesmaConta(a: Awaited<ReturnType<typeof digitalBling>>, b: typeof a) {
+  if (a.cnpj && b.cnpj) return a.cnpj === b.cnpj;
+  for (const id of a.ids) if (b.ids.has(id)) return true;
+  return false;
 }
 
 /**
@@ -125,8 +148,8 @@ async function contaBling(accessToken: string): Promise<string | null> {
  * ligada a outra empresa do grupo, recusa — senão uma empresa passaria a ver os dados da outra.
  */
 async function conferirContaUnica(accessToken: string, companyId: string) {
-  const nova = await contaBling(accessToken);
-  if (!nova) return;
+  const nova = await digitalBling(accessToken);
+  if (!nova.cnpj && nova.ids.size === 0) return;
   const { data: outras } = await supabaseAdmin
     .from("bling_tokens")
     .select("company_id")
@@ -139,14 +162,14 @@ async function conferirContaUnica(accessToken: string, companyId: string) {
     } catch {
       continue;
     }
-    if ((await contaBling(token)) !== nova) continue;
+    if (!mesmaConta(nova, await digitalBling(token))) continue;
     const { data: emp } = await supabaseAdmin
       .from("companies")
       .select("name")
       .eq("id", o.company_id)
       .maybeSingle();
     throw new Error(
-      `Essa conta Bling já está conectada à ${emp?.name ?? "outra empresa"}. ` +
+      `Essa conta Bling é a da ${emp?.name ?? "outra empresa"}, que já está conectada. ` +
         "Saia do Bling (ou use uma janela anônima), entre com o login da empresa certa e conecte de novo.",
     );
   }
