@@ -1,16 +1,35 @@
 // Server-only helpers for the Bling API integration.
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export const BLING_OAUTH_BASE = "https://www.bling.com.br/Api/v3/oauth";
 export const BLING_API_BASE = "https://api.bling.com.br/Api/v3";
 
+/** Domínios do render.os aceitos como retorno do Bling (o primeiro é o principal). */
+const DOMINIOS = ["https://render-os.hef.seg.br", "https://renderhubfinance.lovable.app"];
+
+/**
+ * Endereço de retorno do OAuth: o domínio em que o render.os está aberto, para não
+ * depender de o segredo BLING_REDIRECT_URI estar atualizado. Precisa ser o mesmo
+ * cadastrado no app do Bling.
+ */
+function redirectDaRequisicao(): string | null {
+  try {
+    const origem = getRequestHeader("origin");
+    return origem && DOMINIOS.includes(origem) ? `${origem}/bling/callback` : null;
+  } catch {
+    return null;
+  }
+}
+
 function creds() {
   const clientId = process.env["BLING_CLIENT_ID"];
   const clientSecret = process.env["BLING_CLIENT_SECRET"];
-  const redirectUri = process.env["BLING_REDIRECT_URI"];
-  if (!clientId || !clientSecret || !redirectUri) {
+  const redirectUri =
+    redirectDaRequisicao() ?? process.env["BLING_REDIRECT_URI"] ?? `${DOMINIOS[0]}/bling/callback`;
+  if (!clientId || !clientSecret) {
     throw new Error(
-      "Credenciais do Bling ausentes. Configure BLING_CLIENT_ID, BLING_CLIENT_SECRET e BLING_REDIRECT_URI.",
+      "Credenciais do Bling ausentes. Configure BLING_CLIENT_ID e BLING_CLIENT_SECRET.",
     );
   }
   return { clientId, clientSecret, redirectUri };
