@@ -58,13 +58,23 @@ export const getBlingStatus = createServerFn({ method: "POST" })
   .inputValidator((input: { empresa: string }) => ({ empresa: empresaValida(input?.empresa) }))
   .handler(async ({ data, context }) => {
     const companyId = await requireBling(context, data.empresa, 1);
-    const { getConnection } = await import("./bling.server");
+    const { getConnection, getAccessToken } = await import("./bling.server");
+    if (!(await getConnection(companyId))) return { connected: false as const };
+    // Testa a conexão de verdade: renova o token se preciso. Se o Bling recusar
+    // (acesso vencido ou revogado), a tela pede para reconectar.
+    let vencido = false;
+    try {
+      await getAccessToken(companyId);
+    } catch (err) {
+      console.error("[Bling] conexão vencida", companyId, err);
+      vencido = true;
+    }
     const conn = await getConnection(companyId);
-    if (!conn) return { connected: false as const };
     return {
       connected: true as const,
-      expiresAt: conn.expires_at,
-      updatedAt: conn.updated_at,
+      vencido,
+      expiresAt: conn?.expires_at ?? null,
+      updatedAt: conn?.updated_at ?? null,
     };
   });
 

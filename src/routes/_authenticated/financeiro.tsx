@@ -328,6 +328,8 @@ function FinanceiroEmpresa({
   });
 
   const connected = statusQuery.data?.connected === true;
+  const vencido = connected && statusQuery.data?.vencido === true;
+  const ativo = connected && !vencido;
 
   return (
     <div className="space-y-6">
@@ -343,13 +345,23 @@ function FinanceiroEmpresa({
         <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
           <div>
             <CardTitle className="text-base">Conexão</CardTitle>
-            <CardDescription>
-              {statusQuery.isLoading
-                ? "Verificando..."
-                : connected
-                  ? `Conectado. Token válido até ${new Date(statusQuery.data!.expiresAt!).toLocaleString("pt-BR")}.`
-                  : "Nenhuma conta Bling conectada."}
-            </CardDescription>
+            {vencido ? (
+              <p className="text-sm text-destructive">
+                A conexão com o Bling venceu
+                {statusQuery.data?.updatedAt &&
+                  ` (última renovação em ${new Date(statusQuery.data.updatedAt).toLocaleDateString("pt-BR")})`}
+                . Clique em Reconectar e autorize de novo — até lá, lançamentos e caixa não são
+                atualizados.
+              </p>
+            ) : (
+              <CardDescription>
+                {statusQuery.isLoading
+                  ? "Verificando..."
+                  : connected && statusQuery.data?.expiresAt
+                    ? `Conectado. Token válido até ${new Date(statusQuery.data.expiresAt).toLocaleString("pt-BR")}.`
+                    : "Nenhuma conta Bling conectada."}
+              </CardDescription>
+            )}
           </div>
           <div className="flex gap-2">
             {connected && (
@@ -373,7 +385,7 @@ function FinanceiroEmpresa({
         </CardHeader>
       </Card>
 
-      {connected && importa && (
+      {ativo && importa && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
             <div>
@@ -411,7 +423,7 @@ function FinanceiroEmpresa({
         </Card>
       )}
 
-      {connected && (
+      {ativo && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Dados do Bling</CardTitle>
