@@ -5,7 +5,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useFinancialStore } from "@/lib/financial-store";
 import { useCashFlow } from "@/lib/forecast";
 import { useCompanyStore } from "@/lib/company-store";
-import { findDiscrepancies, type AnaliseInput, type Discrepancy } from "@/lib/analises";
+import { useHubStore } from "@/lib/hub-store";
+import { useCashflowTree } from "@/lib/cashflow";
+import { findDiscrepancies, rowsFromCashTree, type AnaliseInput, type Discrepancy } from "@/lib/analises";
 import { TrendingDown, TrendingUp } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/analises")({
@@ -48,7 +50,12 @@ function Item({ d, up }: { d: Discrepancy; up: boolean }) {
 }
 
 function AnalisesPage() {
-  const { blocks, isLoading } = useCashFlow();
+  const padrao = useCashFlow();
+  const bling = useCashflowTree();
+  // A Use Noronha analisa o caixa sincronizado do Bling; as demais, a estrutura padrão.
+  const usaBling = useHubStore((s) => s.activeHubId) === "noronha";
+  const { blocks } = padrao;
+  const isLoading = usaBling ? bling.isLoading : padrao.isLoading;
   const year = useFinancialStore((s) => s.year);
   const companyId = useCompanyStore((s) => s.activeCompanyId);
   const unitId = useCompanyStore((s) => s.activeBusinessUnitId);
@@ -56,10 +63,10 @@ function AnalisesPage() {
   useEffect(() => setMonth(null), [companyId, unitId, year]);
 
   const rows: AnaliseInput[] = useMemo(
-    () => blocks.flatMap((b) => b.groups.flatMap((g) => g.accounts.map((a) => ({
+    () => usaBling ? rowsFromCashTree(bling.tree) : blocks.flatMap((b) => b.groups.flatMap((g) => g.accounts.map((a) => ({
       code: a.code, name: a.name, group: `${g.code} ${g.name}`, income: b.key === "in", realized: a.values.realized,
     })))),
-    [blocks],
+    [blocks, usaBling, bling.tree],
   );
   let auto = 0;
   for (let i = 11; i >= 0; i--) if (rows.some((r) => r.realized[i] !== 0)) { auto = i; break; }
@@ -92,11 +99,13 @@ function AnalisesPage() {
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             {[{ t: "Aumentos acima de 20%", list: res.increases, up: true, Icon: TrendingUp }, { t: "Reduções acima de 20%", list: res.decreases, up: false, Icon: TrendingDown }].map((s) => (
-              <section key={s.t} className="space-y-3">
+              <Card key={s.t}>
+                <CardContent className="pt-5 space-y-3">
                   <div className="flex items-center gap-2 font-semibold"><s.Icon className="h-4 w-4" /> {s.t}</div>
                   {s.list.length ? <ul className="space-y-2">{s.list.map((d) => <Item key={d.code + d.group} d={d} up={s.up} />)}</ul>
                     : <p className="text-sm text-muted-foreground">Nenhuma conta neste mês.</p>}
-              </section>
+                </CardContent>
+              </Card>
             ))}
           </div>
           {res.noHistory.length > 0 && (

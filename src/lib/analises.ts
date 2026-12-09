@@ -25,3 +25,18 @@ export function findDiscrepancies(rows: AnaliseInput[], month: number, threshold
   decreases.sort((a, b) => a.pct - b.pct);
   return { analyzed, increases, decreases, noHistory };
 }
+interface TreeNode { level: number; code: string; name: string; type: "entrada" | "saida"; months: { realized: number }[]; children: TreeNode[] }
+
+/** Contas (folhas) da árvore de caixa do Bling no formato das análises: usa o caixa realizado, nunca os títulos. */
+export function rowsFromCashTree(tree: TreeNode[]): AnaliseInput[] {
+  const rows: AnaliseInput[] = [];
+  const walk = (nodes: TreeNode[], group: string) => {
+    for (const n of nodes) {
+      const g = n.level === 0 ? `${n.code} ${n.name}` : group;
+      if (n.level === 2) rows.push({ code: n.code, name: n.name, group: g, income: n.type === "entrada", realized: n.months.map((x) => x.realized) });
+      walk(n.children, g);
+    }
+  };
+  walk(tree, "");
+  return rows;
+}

@@ -74,8 +74,8 @@ export const MODULES: OsModule[] = [
     status: "live",
     home: "/dashboard",
     items: [
-      { to: "/dashboard", label: "Dashboard", icon: LineChart, perm: "fin.dashboard" },
-      { to: "/analises", label: "Análises", icon: Gauge, only: ["grupo", "union", "render", "dompablyto", "erks", "sxpaper", "aef"], perm: "fin.dashboard" },
+      { to: "/dashboard", label: "Cockpit", icon: LineChart, perm: "fin.dashboard" },
+      { to: "/analises", label: "Análises", icon: Gauge, only: ["grupo", "union", "render", "noronha", "dompablyto", "erks", "sxpaper", "aef"], perm: "fin.dashboard" },
       { to: "/lancamentos", label: "Lançamentos", icon: ArrowLeftRight, hideInGroup: true, perm: "fin.lancamentos" },
       { to: "/fluxo-de-caixa", label: "Fluxo de caixa", icon: Wallet, perm: "fin.fluxo" },
       { to: "/simulacoes", label: "Simulações", icon: FlaskConical, hideInGroup: true, perm: "fin.simulacoes" },

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import { expect } from "./test-expect";
 import { monthlyAverages, unitKind, BUDGET_BASE_YEAR, BUDGET_YEAR } from "./budget";
-import { findDiscrepancies } from "./analises";
+import { findDiscrepancies, rowsFromCashTree } from "./analises";
 import { matches } from "./lancamentos-filter";
 import { periodValue } from "./dashboard-period";
 import { pendingSuggestions } from "./mapping-suggestions";
@@ -46,5 +46,22 @@ describe("financial source updates", () => {
     expect(periodValue(values, "year")).toBe(350);
     expect(periodValue(values, "year", true)).toBe(50);
     expect(periodValue(values, 1)).toBe(200);
+  });
+  it("Use Noronha analyses read realized cash per account from the Bling cash tree", () => {
+    const cell = (realized: number) => ({ expected: 999, realized });
+    const months = (first: number) => [cell(first), ...Array.from({ length: 11 }, () => cell(0))];
+    const tree = [{
+      level: 0, code: "1", name: "Receitas", type: "entrada" as const, months: months(100), children: [{
+        level: 1, code: "1.1", name: "Vendas", type: "entrada" as const, months: months(100), children: [
+          { level: 2, code: "1.1.1", name: "Loja", type: "entrada" as const, months: months(100), children: [] },
+        ],
+      }],
+    }];
+    const rows = rowsFromCashTree(tree);
+    expect(rows.length).toBe(1);
+    expect(rows[0]?.group).toBe("1 Receitas");
+    expect(rows[0]?.income).toBe(true);
+    expect(rows[0]?.realized[0]).toBe(100);
+    expect(rows[0]?.realized[1]).toBe(0);
   });
 });

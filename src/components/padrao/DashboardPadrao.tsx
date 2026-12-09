@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { useCashFlowWithOpening } from "@/lib/cashflow-padrao";
-import { deltaOf } from "@/lib/cashflow-blocks";
+import { deltaOf, type PR } from "@/lib/cashflow-blocks";
 import { periodValue } from "@/lib/dashboard-period";
 import { useEffect, useState, type ReactNode } from "react";
 import { useCompanyStore } from "@/lib/company-store";
@@ -82,6 +82,24 @@ function Mini({ icon, label, color, r, e }: { icon: ReactNode; label: string; co
 
 export function DashboardPadrao() {
   const { blocks, closing, year, isLoading } = useCashFlowWithOpening();
+  return <Cockpit blocks={blocks} closing={closing} year={year} isLoading={isLoading} />;
+}
+
+export interface CockpitProps {
+  blocks: { key: string; totals: PR }[];
+  closing: PR | undefined;
+  year: number;
+  isLoading: boolean;
+  /** Selo ao lado do seletor de período (ex.: situação da sincronização). */
+  badge?: ReactNode;
+  /** Aviso curto acima dos quadros. */
+  aviso?: ReactNode;
+  /** Quadros próprios da empresa, abaixo do desenho comum; recebem o mês em foco. */
+  extras?: (month: number) => ReactNode;
+}
+
+/** Desenho único do Cockpit (igual ao hub-finance-master); cada empresa só fornece os números do caixa. */
+export function Cockpit({ blocks, closing, year, isLoading, badge, aviso, extras }: CockpitProps) {
   const companyId = useCompanyStore((s) => s.activeCompanyId);
   const unitId = useCompanyStore((s) => s.activeBusinessUnitId);
   const [month, setMonth] = useState<number | "year" | null>(null);
@@ -127,17 +145,21 @@ export function DashboardPadrao() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Cockpit</h1>
           <p className="text-sm text-muted-foreground">Resultado e caixa de {isYear ? year : `${MESES[m]} de ${year}`} — realizado x previsto.</p>
         </div>
-        <Select value={isYear ? "year" : String(m)} onValueChange={(v) => setMonth(v === "year" ? "year" : Number(v))}>
-          <SelectTrigger className="w-44" aria-label="Mês"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="year">Ano de {year}</SelectItem>
-            {MESES.map((n, i) => <SelectItem key={i} value={String(i)}>{cap(n)} de {year}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-wrap items-center gap-2">
+          {badge}
+          <Select value={isYear ? "year" : String(m)} onValueChange={(v) => setMonth(v === "year" ? "year" : Number(v))}>
+            <SelectTrigger className="w-44" aria-label="Mês"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="year">Ano de {year}</SelectItem>
+              {MESES.map((n, i) => <SelectItem key={i} value={String(i)}>{cap(n)} de {year}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
+      {aviso}
 
       {isLoading ? (
         <div className="grid gap-4 lg:grid-cols-3">
@@ -257,6 +279,7 @@ export function DashboardPadrao() {
             <Mini icon={<Landmark className="h-5 w-5" />} label="Empréstimos/Financiamentos" color="var(--flow-finance)" r={fin.r} e={fin.e} />
             <Mini icon={<Repeat className="h-5 w-5" />} label="Transferências e Não Operacional" color="var(--flow-transfer)" r={tr.r} e={tr.e} />
           </div>
+          {extras?.(m)}
         </>
       )}
     </div>

@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarClock, CheckCircle2, Receipt, Users, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Receipt } from "lucide-react";
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Delta, Flow, MESES, cap, money, short, sign } from "@/components/padrao/DashboardPadrao";
+import { Cockpit, MESES, cap, money, short, sign } from "@/components/padrao/DashboardPadrao";
+import type { PR } from "@/lib/cashflow-blocks";
 import { useCashflowTree, type CashflowNode } from "@/lib/cashflow";
 import { useAccounts, useTransactions } from "@/lib/queries";
 import { useCompanyStore } from "@/lib/company-store";
@@ -20,44 +20,60 @@ const diasDepois = (n: number) => new Date(Date.now() + n * 864e5).toISOString()
 const dataBR = (d: string) => d.slice(0, 10).split("-").reverse().join("/");
 
 /**
- * Dashboard da Use Noronha. O caixa vem do mesmo extrato sincronizado do Bling que
- * alimenta o Fluxo de Caixa (os números batem entre as duas telas). Os títulos
- * do Bling entram só onde são títulos: faturado no mês e contas em aberto.
+ * Cockpit da Use Noronha: mesmo desenho das demais empresas, com os números do
+ * extrato sincronizado do Bling (os mesmos do Fluxo de Caixa). Aportes e retiradas
+ * de sócios entram como financiamento; transferências entre contas não movem o caixa.
  */
 export function DashboardNortrip() {
+  const { summary, year, isLoading, snapshot, error } = useCashflowTree();
+  const { blocks, closing } = useMemo(() => {
+    const pr = (cells: { expected: number; realized: number }[], f = 1): PR => ({
+      expected: cells.map((c) => f * c.expected), realized: cells.map((c) => f * c.realized),
+    });
+    return {
+      blocks: [
+        { key: "in", totals: pr(summary.inflow) },
+        { key: "out", totals: pr(summary.outflow, -1) },
+        { key: "fin", totals: pr(summary.shareholders) },
+      ],
+      closing: pr(summary.balance),
+    };
+  }, [summary]);
+
+  return (
+    <Cockpit
+      blocks={blocks}
+      closing={closing}
+      year={year}
+      isLoading={isLoading}
+      badge={<SyncBadge hasSnapshot={!!snapshot?.hasSnapshot} syncedAt={snapshot?.syncedAt ?? null} />}
+      aviso={<>
+        {error && <p className="text-sm text-destructive">Não foi possível carregar o caixa: {error.message}</p>}
+        {!isLoading && snapshot?.opening == null && <p className="text-xs text-muted-foreground">Saldo inicial do ano ainda não informado no Fluxo de Caixa: o saldo mostra o caixa acumulado no ano.</p>}
+      </>}
+      extras={(m) => <QuadrosBling m={m} />}
+    />
+  );
+}
+
+/** Quadros que só existem com o Bling: títulos emitidos, categorias, contas em aberto e movimentos do mês. */
+function QuadrosBling({ m }: { m: number }) {
   const companyId = useCompanyStore((s) => s.activeCompanyId);
   const businessUnitId = useCompanyStore((s) => s.activeBusinessUnitId);
-  const { tree, summary, year, isLoading, snapshot, movements, error } = useCashflowTree();
+  const { tree, summary, year, movements } = useCashflowTree();
   // Mesma consulta (e mesmo cache) que o fluxo de caixa usa.
   const { data: txs } = useTransactions(companyId, { businessUnitId });
   const { data: accounts } = useAccounts(companyId);
-  const [month, setMonth] = useState<number | null>(null);
-  useEffect(() => setMonth(null), [companyId, businessUnitId, year]);
-
-  const temDados = (i: number) =>
-    summary.inflow[i].realized !== 0 || summary.outflow[i].realized !== 0;
-  let auto = new Date().getFullYear() === year ? new Date().getMonth() : 11;
-  if (!temDados(auto)) for (let i = 11; i >= 0; i--) if (temDados(i)) { auto = i; break; }
-  const m = month ?? auto;
-  const mes = cap(MESES[m]);
-
-  // ---- Caixa do mês ----
-  const ent = summary.inflow[m];
-  const sai = summary.outflow[m];
-  const socios = summary.shareholders[m];
-  const resultado = { r: ent.realized - sai.realized, e: ent.expected - sai.expected };
-  const margem = ent.realized ? (resultado.r / ent.realized) * 100 : 0;
-  const variacao = summary.variation[m].realized;
-  const saldo = summary.balance[m];
-  const saldoPendente = snapshot?.opening == null;
+  const mes = cap(MESES[m] ?? "");
+  const ent = summary.inflow[m] ?? { expected: 0, realized: 0 };
+  const sai = summary.outflow[m] ?? { expected: 0, realized: 0 };
 
   const serie = MESES.map((n, i) => ({
     mes: cap(n).slice(0, 3),
-    Entradas: summary.inflow[i].realized,
-    Saídas: summary.outflow[i].realized,
-    "Entradas previstas": summary.inflow[i].expected,
-    "Saídas previstas": summary.outflow[i].expected,
-    saldo: summary.balance[i].realized,
+    Entradas: summary.inflow[i]?.realized ?? 0,
+    Saídas: summary.outflow[i]?.realized ?? 0,
+    "Entradas previstas": summary.inflow[i]?.expected ?? 0,
+    "Saídas previstas": summary.outflow[i]?.expected ?? 0,
   }));
 
   // ---- Categorias do mês (folhas do plano de contas) ----
@@ -104,83 +120,8 @@ export function DashboardNortrip() {
   }, [movements, year, m]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex items-center gap-3.5">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#0E7490] text-lg font-semibold text-white">UN</span>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Dashboard · Use Noronha</h1>
-            <p className="text-sm text-muted-foreground">Caixa de {MESES[m]} de {year}, realizado x previsto, a partir do extrato do Bling.</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <SyncBadge hasSnapshot={!!snapshot?.hasSnapshot} syncedAt={snapshot?.syncedAt ?? null} />
-          <Select value={String(m)} onValueChange={(v) => setMonth(Number(v))}>
-            <SelectTrigger className="w-44" aria-label="Mês"><SelectValue /></SelectTrigger>
-            <SelectContent>{MESES.map((n, i) => <SelectItem key={i} value={String(i)}>{cap(n)} de {year}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {error && <p className="text-sm text-destructive">Não foi possível carregar o caixa: {error.message}</p>}
-
-      {isLoading ? (
-        <div className="grid gap-4 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Card key={i} className="h-40 animate-pulse" />)}</div>
-      ) : (
-        <>
-          {/* Saldo + resultado */}
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Card className="relative overflow-hidden border-0 bg-gradient-to-br from-primary to-primary/75 text-primary-foreground lg:col-span-2">
-              <CardContent className="grid gap-4 pt-6 pb-4 sm:grid-cols-[1fr_1.3fr] sm:items-end">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] opacity-80"><Wallet className="h-4 w-4" /> {saldoPendente ? "Caixa acumulado no ano" : "Saldo de caixa"}</div>
-                  <div className="whitespace-nowrap text-4xl font-bold tabular-nums sm:text-5xl">{money(saldo.realized)}</div>
-                  <div className="text-sm tabular-nums">Variação em {MESES[m]}: <strong>{variacao >= 0 ? "+" : ""}{money(variacao)}</strong></div>
-                  {saldoPendente && <div className="text-xs opacity-80">Saldo inicial do ano ainda não informado no Fluxo de Caixa.</div>}
-                </div>
-                <div className="h-32">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={serie} margin={{ top: 8, left: 0, right: 0, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="nt-hero" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="var(--primary-foreground)" stopOpacity={0.45} />
-                          <stop offset="100%" stopColor="var(--primary-foreground)" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <XAxis dataKey="mes" tick={{ fill: "var(--primary-foreground)", fontSize: 10, opacity: 0.8 }} axisLine={false} tickLine={false} interval={1} />
-                      <ReferenceLine x={mes.slice(0, 3)} stroke="var(--primary-foreground)" strokeDasharray="3 3" />
-                      <Tooltip formatter={(v) => money(Number(v))} contentStyle={TIP} />
-                      <Area dataKey="saldo" name="Saldo" type="monotone" stroke="var(--primary-foreground)" strokeWidth={2.5} fill="url(#nt-hero)" />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
-
+    <>
             <Card>
-              <CardContent className="flex h-full flex-col justify-center gap-3 pt-5 pb-4">
-                <div className="text-xs uppercase tracking-wide text-muted-foreground">Resultado do caixa em {MESES[m]}</div>
-                <div className="text-3xl font-semibold tabular-nums" style={{ color: sign(resultado.r) }}>{money(resultado.r)}</div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">Previsto {money(resultado.e)} <Delta expected={resultado.e} realized={resultado.r} /></div>
-                <div>
-                  <div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>Margem de caixa</span><span className="tabular-nums" style={{ color: sign(margem) }}>{margem.toFixed(0)}%</span></div>
-                  <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, Math.abs(margem))}%`, background: sign(margem) }} /></div>
-                </div>
-                {(socios.realized !== 0) && (
-                  <div className="flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs">
-                    <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                    Sócios (aportes/retiradas): <strong className="tabular-nums" style={{ color: sign(socios.realized) }}>{money(socios.realized)}</strong>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Entradas, saídas, faturado */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Flow icon={<ArrowUpRight className="h-4 w-4" />} label="Entradas de caixa" color="var(--flow-in)" r={ent.realized} e={ent.expected} series={summary.inflow.map((x) => x.realized)} m={m} />
-            <Flow icon={<ArrowDownRight className="h-4 w-4" />} label="Saídas de caixa" color="var(--flow-out)" r={sai.realized} e={sai.expected} series={summary.outflow.map((x) => x.realized)} m={m} invert />
-            <Card className="sm:col-span-2 lg:col-span-1">
               <CardContent className="space-y-3 pt-5">
                 <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground"><Receipt className="h-4 w-4" /> Faturado x recebido em {MESES[m]}</div>
                 {[{ l: "Títulos emitidos (Bling)", v: titulos.faturado, c: "var(--flow-invest)" }, { l: "Recebido no caixa", v: ent.realized, c: "var(--flow-in)" }].map((x) => {
@@ -199,8 +140,6 @@ export function DashboardNortrip() {
                 </p>
               </CardContent>
             </Card>
-          </div>
-
           {/* Ano: entradas x saídas */}
           <Card>
             <CardContent className="pt-5">
@@ -281,9 +220,7 @@ export function DashboardNortrip() {
               </CardContent>
             </Card>
           </div>
-        </>
-      )}
-    </div>
+    </>
   );
 }
 

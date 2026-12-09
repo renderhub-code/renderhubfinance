@@ -30,7 +30,7 @@ export const TODAS: CompanyId[] = GROUP_COMPANIES.map((c) => c.id);
 
 /** Catálogo de abas com permissão. A chave casa com `perm` em modules.ts e com o banco. */
 export const RECURSOS: Recurso[] = [
-  { key: "fin.dashboard", label: "Dashboard e análises", modulo: "Financeiro", empresas: TODAS },
+  { key: "fin.dashboard", label: "Cockpit e análises", modulo: "Financeiro", empresas: TODAS },
   { key: "fin.lancamentos", label: "Lançamentos", modulo: "Financeiro", empresas: TODAS, edita: "lançar, editar e importar" },
   { key: "fin.fluxo", label: "Fluxo de caixa", modulo: "Financeiro", empresas: TODAS, edita: "sincronizar e ajustar saldos" },
   { key: "fin.simulacoes", label: "Simulações", modulo: "Financeiro", empresas: TODAS, edita: "criar e editar cenários" },

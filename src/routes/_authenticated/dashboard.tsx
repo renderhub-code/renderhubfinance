@@ -6,9 +6,9 @@ import { DashboardNortrip } from "@/components/nortrip/DashboardNortrip";
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard · Financeiro — render.os" },
+      { title: "Cockpit · Financeiro — render.os" },
       { name: "description", content: "Visão geral financeira: caixa, entradas, saídas e resultado do período." },
-      { property: "og:title", content: "Dashboard · Financeiro — render.os" },
+      { property: "og:title", content: "Cockpit · Financeiro — render.os" },
       { property: "og:description", content: "Caixa, entradas, saídas e resultado por mês ou ano no render.os." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
