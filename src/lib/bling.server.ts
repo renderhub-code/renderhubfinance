@@ -365,17 +365,27 @@ async function fetchBlingCategorias(): Promise<Map<string, string>> {
 
 /** De/Para da empresa: descrição da categoria -> conta do plano de contas. */
 async function loadMappings(companyId: string) {
-  const { data } = await supabaseAdmin
+  // Sem embutir accounts(...): account_mappings tem duas ligações com accounts
+  // (account_id e suggested_account_id) e o embed ambíguo falha, zerando o de-para.
+  const { data, error } = await supabaseAdmin
     .from("account_mappings")
-    .select("source_code, account_id, accounts(type)")
+    .select("source_code, account_id")
     .eq("company_id", companyId)
     .not("account_id", "is", null);
+  const { data: accounts, error: accError } = await supabaseAdmin
+    .from("accounts")
+    .select("id, type")
+    .eq("company_id", companyId);
+  if (error || accError) throw error ?? accError;
+  const tipo = new Map((accounts ?? []).map((a) => [a.id, a.type as string | null]));
 
   const byLabel = new Map<string, { id: string; type: string | null }>();
   for (const m of data ?? []) {
-    const acc = m.accounts as { type?: string } | null;
     if (m.account_id) {
-      byLabel.set(normalizeLabel(m.source_code), { id: m.account_id, type: acc?.type ?? null });
+      byLabel.set(normalizeLabel(m.source_code), {
+        id: m.account_id,
+        type: tipo.get(m.account_id) ?? null,
+      });
     }
   }
   return byLabel;
