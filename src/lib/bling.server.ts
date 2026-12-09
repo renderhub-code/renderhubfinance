@@ -12,7 +12,24 @@ export const BLING_API_BASE = "https://api.bling.com.br/Api/v3";
  */
 export const BLING_CALLBACK_CADASTRADO = "https://renderhubfinance.lovable.app/bling/callback";
 
-function creds() {
+/** Client ID do app Bling criado na conta da Dom Pablyto (público; o secret fica nos segredos). */
+const DOMPABLYTO_CLIENT_ID = "ffa49a0d837af7fecdd06dd272d0a435d54784f2";
+
+/**
+ * Credenciais do app Bling de cada empresa. O app "RenderHub Finance" é privado da conta
+ * da Use Noronha (outra conta não consegue autorizá-lo), então a Dom Pablyto tem o próprio.
+ * redirectUri null: não envia o parâmetro e o Bling usa o link cadastrado no app.
+ */
+async function creds(companyId: string) {
+  if (companyId === (await companyIdOf("dom-pablyto"))) {
+    const clientId = process.env["BLING_CLIENT_ID_DOMPABLYTO"] || DOMPABLYTO_CLIENT_ID;
+    const clientSecret = process.env["BLING_CLIENT_SECRET_DOMPABLYTO"];
+    if (!clientSecret)
+      throw new Error(
+        "Falta o segredo BLING_CLIENT_SECRET_DOMPABLYTO (app Bling da Dom Pablyto) no Lovable.",
+      );
+    return { clientId, clientSecret, redirectUri: null as string | null };
+  }
   const clientId = process.env["BLING_CLIENT_ID"];
   const clientSecret = process.env["BLING_CLIENT_SECRET"];
   if (!clientId || !clientSecret) {
@@ -20,20 +37,20 @@ function creds() {
       "Credenciais do Bling ausentes. Configure BLING_CLIENT_ID e BLING_CLIENT_SECRET.",
     );
   }
-  return { clientId, clientSecret, redirectUri: BLING_CALLBACK_CADASTRADO };
+  return { clientId, clientSecret, redirectUri: BLING_CALLBACK_CADASTRADO as string | null };
 }
 
 function basicAuth(clientId: string, clientSecret: string) {
   return `Basic ${btoa(`${clientId}:${clientSecret}`)}`;
 }
 
-export function buildAuthorizeUrl(state: string) {
-  const { clientId, redirectUri } = creds();
+export async function buildAuthorizeUrl(state: string, companyId: string) {
+  const { clientId, redirectUri } = await creds(companyId);
   const url = new URL(`${BLING_OAUTH_BASE}/authorize`);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("state", state);
-  url.searchParams.set("redirect_uri", redirectUri);
+  if (redirectUri) url.searchParams.set("redirect_uri", redirectUri);
   return url.toString();
 }
 
@@ -43,8 +60,11 @@ type TokenResponse = {
   expires_in: number;
 };
 
-async function requestToken(body: Record<string, string>): Promise<TokenResponse> {
-  const { clientId, clientSecret } = creds();
+async function requestToken(
+  body: Record<string, string>,
+  companyId: string,
+): Promise<TokenResponse> {
+  const { clientId, clientSecret } = await creds(companyId);
   const res = await fetch(`${BLING_OAUTH_BASE}/token`, {
     method: "POST",
     headers: {
@@ -183,12 +203,15 @@ async function conferirContaUnica(accessToken: string, companyId: string) {
 }
 
 export async function exchangeCodeForTokens(code: string, companyId: string, userId: string) {
-  const { redirectUri } = creds();
-  const tokens = await requestToken({
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: redirectUri,
-  });
+  const { redirectUri } = await creds(companyId);
+  const tokens = await requestToken(
+    {
+      grant_type: "authorization_code",
+      code,
+      ...(redirectUri ? { redirect_uri: redirectUri } : {}),
+    },
+    companyId,
+  );
   await conferirContaUnica(tokens.access_token, companyId);
   return saveTokens(tokens, companyId, userId);
 }
@@ -210,10 +233,10 @@ export async function getAccessToken(companyId: string, force = false): Promise<
   const expiresAt = new Date(conn.expires_at).getTime();
   if (!force && expiresAt - Date.now() > 60_000) return conn.access_token;
 
-  const tokens = await requestToken({
-    grant_type: "refresh_token",
-    refresh_token: conn.refresh_token,
-  });
+  const tokens = await requestToken(
+    { grant_type: "refresh_token", refresh_token: conn.refresh_token },
+    companyId,
+  );
   await saveTokens(tokens, companyId);
   return tokens.access_token;
 }

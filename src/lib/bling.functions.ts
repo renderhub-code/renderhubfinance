@@ -35,7 +35,7 @@ export const startBlingAuth = createServerFn({ method: "POST" })
     const { buildAuthorizeUrl, saveState } = await import("./bling.server");
     const state = crypto.randomUUID();
     await saveState(state, context.userId, companyId);
-    return { url: buildAuthorizeUrl(state) };
+    return { url: await buildAuthorizeUrl(state, companyId) };
   });
 
 /** Troca o code por access/refresh token e salva no banco, na empresa que pediu a conexão. */
