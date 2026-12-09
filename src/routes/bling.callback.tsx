@@ -6,12 +6,18 @@ import { Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
+const DOMINIO_ANTIGO = "renderhubfinance.lovable.app";
+const DOMINIO_PRINCIPAL = "https://render-os.hef.seg.br";
+
 export const Route = createFileRoute("/bling/callback")({
   ssr: false,
   head: () => ({
     meta: [
       { title: "Conectando ao Bling — RenderHub Finance" },
-      { name: "description", content: "Finalizando a conexão da sua conta Bling com o RenderHub Finance." },
+      {
+        name: "description",
+        content: "Finalizando a conexão da sua conta Bling com o RenderHub Finance.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Conectando ao Bling — RenderHub Finance" },
       { property: "og:description", content: "Finalizando a conexão da conta Bling." },
@@ -20,8 +26,8 @@ export const Route = createFileRoute("/bling/callback")({
     ],
   }),
   validateSearch: (s: Record<string, unknown>) => ({
-    code: typeof s['code'] === "string" ? s['code'] : "",
-    state: typeof s['state'] === "string" ? s['state'] : "",
+    code: typeof s["code"] === "string" ? s["code"] : "",
+    state: typeof s["state"] === "string" ? s["state"] : "",
   }),
   component: BlingCallback,
 });
@@ -36,6 +42,15 @@ function BlingCallback() {
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
+    // O Bling devolve sempre para o domínio antigo (cadastro fixo no app do Bling).
+    // Repassa o código para o domínio principal, onde a sessão do render.os está.
+    if (window.location.host === DOMINIO_ANTIGO && code && state) {
+      const destino = new URL("/bling/callback", DOMINIO_PRINCIPAL);
+      destino.searchParams.set("code", code);
+      destino.searchParams.set("state", state);
+      window.location.replace(destino.toString());
+      return;
+    }
     if (!code || !state) {
       setError("Código de autorização ausente.");
       return;
