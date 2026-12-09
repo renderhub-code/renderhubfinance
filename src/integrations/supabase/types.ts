@@ -221,22 +221,72 @@ export type Database = {
       }
       bling_oauth_states: {
         Row: {
+          company_id: string | null
           created_at: string
           state: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          company_id?: string | null
           created_at?: string
           state: string
           user_id: string
         }
         Update: {
+          company_id?: string | null
           created_at?: string
           state?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "bling_oauth_states_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bling_rotinas: {
+        Row: {
+          company_id: string
+          criado_em: string
+          detalhe: string | null
+          dia: string
+          id: string
+          ok: boolean
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          criado_em?: string
+          detalhe?: string | null
+          dia: string
+          id?: string
+          ok: boolean
+          tipo: string
+        }
+        Update: {
+          company_id?: string
+          criado_em?: string
+          detalhe?: string | null
+          dia?: string
+          id?: string
+          ok?: boolean
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bling_rotinas_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bling_tokens: {
         Row: {
@@ -1428,6 +1478,25 @@ export type Database = {
           texto?: string
           titulo?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      os_segredos: {
+        Row: {
+          criado_em: string
+          nome: string
+          valor: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          nome: string
+          valor: string
+        }
+        Update: {
+          criado_em?: string
+          nome?: string
+          valor?: string
         }
         Relationships: []
       }
