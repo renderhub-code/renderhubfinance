@@ -17,6 +17,17 @@ export function cashKind(saldo: string, transferencia: string, category: string,
   return "operation";
 }
 
+/**
+ * Ajuste de saldo feito no Bling para alinhar a conta ao extrato do banco ("Saldo ajustado de X para Y").
+ * Entra no saldo de caixa, fora do resultado operacional. Os registros "Saldo Atual" do Bling são só a
+ * fotografia do saldo naquele momento e continuam fora.
+ */
+export function isBalanceCorrection(e: { kind: CashKind; category_name?: string; description?: string }): boolean {
+  if (e.kind !== "adjustment") return false;
+  const category = (e.category_name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return category === "ajuste de saldo" || /^saldo ajustado de/i.test((e.description ?? "").trim());
+}
+
 export const CASH_REFERENCES = [
   [95291, 93386.80], [84330, 82833.42], [96680.88, 104423.65],
   [98168.49, 101402.93], [94927.50, 78361.40], [37502.98, 75882.66],
