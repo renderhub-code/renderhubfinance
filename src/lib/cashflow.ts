@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useCashSnapshot, type CashEntry } from "./cashflow-queries";
-import { cashKind } from "./cashflow-rules";
+import { balanceCorrections, cashKind, isBalanceCorrection } from "./cashflow-rules";
 import { useCompanyStore } from "@/lib/company-store";
 import { useFinancialStore } from "@/lib/financial-store";
 import {
@@ -161,23 +161,33 @@ export function useCashflowTree() {
     const inflow = emptyMonths();
     const outflow = emptyMonths();
     const shareholders = emptyMonths();
+    // Ajustes de saldo do Bling (conciliação com o banco): mexem no saldo, não no resultado.
+    const adjustments = emptyMonths();
     for (const t of entries) {
+      if (isBalanceCorrection(t)) continue;
       if (["transfer", "adjustment"].includes(t.kind)) continue;
       const m = Number(t.date.slice(5, 7)) - 1;
       if (m < 0 || m > 11) continue;
       const bucket = t.kind === "shareholder" ? shareholders : t.type === "entrada" ? inflow : outflow;
       bucket[m][t.expected ? "expected" : "realized"] += (t.kind === "shareholder" && t.type === "saida" ? -1 : 1) * t.amount;
     }
+    const realized = entries.filter((t) => !t.expected && t.date.startsWith(`${year}-`));
+    for (const c of balanceCorrections(realized, snapshot?.opening ?? 0)) {
+      const m = Number(c.date.slice(5, 7)) - 1;
+      if (m >= 0 && m <= 11) adjustments[m].realized += c.amount;
+    }
     const variation = inflow.map((v, i) => ({ expected: v.expected - outflow[i].expected + shareholders[i].expected, realized: v.realized - outflow[i].realized + shareholders[i].realized }));
     let accR = snapshot?.opening ?? 0;
     let accE = snapshot?.opening ?? 0;
-    const balance = variation.map(v => {
-      accR += v.realized;
-      accE += v.realized + v.expected;
+    // Saldo é estoque: abre com o saldo inicial e acumula a variação e os ajustes de cada mês.
+    const balance = variation.map((v, i) => {
+      const a = adjustments[i];
+      accR += v.realized + a.realized;
+      accE += v.realized + v.expected + a.realized + a.expected;
       return { expected: accE, realized: accR };
     });
-    return { inflow, outflow, variation, balance, shareholders };
-  }, [entries, snapshot]);
+    return { inflow, outflow, variation, balance, shareholders, adjustments };
+  }, [entries, snapshot, year]);
 
   return { tree, summary, year, snapshot, movements: snapshot?.movements ?? [], error: snapshotQuery.error, isLoading: loadingTx || la || ls || lg || snapshotQuery.isLoading };
 }

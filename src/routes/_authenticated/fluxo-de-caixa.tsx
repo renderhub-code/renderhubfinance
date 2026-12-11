@@ -109,6 +109,7 @@ function FluxoCaixaNoronha() {
     { label: "(−) Saídas", months: summary.outflow.map((m) => ({ expected: -m.expected, realized: -m.realized })) },
     { label: "Aportes / Movimentações dos sócios", months: summary.shareholders },
     { label: "(=) Variação de caixa", months: summary.variation, strong: true },
+    ...(summary.adjustments.some((m) => m.realized || m.expected) ? [{ label: "Ajustes de saldo (conciliação bancária Bling)", months: summary.adjustments }] : []),
     { label: snapshot?.opening == null ? "Variação acumulada (saldo inicial pendente)" : "Saldo acumulado", months: summary.balance, strong: true, closingBalance: true },
   ];
 
