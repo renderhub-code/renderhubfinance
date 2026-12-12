@@ -66,6 +66,6 @@ export const CASH_REFERENCES = [
   [95291, 93386.80], [84330, 82833.42], [96680.88, 104423.65],
   [98168.49, 101402.93], [94927.50, 78361.40], [37502.98, 75882.66],
   [88579.09, 84497.58], [75175.75, 77496.30], [92537.90, 105489.88],
-  [52310.93, null],
+  // Outubro em diante: conferido só contra o Bling (a referência de out/26 enviada em 25/11 era parcial).
 ] as const;
 export const reconciled = (difference: number) => Math.abs(difference) <= 1;
