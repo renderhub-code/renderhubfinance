@@ -18,4 +18,20 @@ describe("Bling report presentation", () => {
     assert.equal(data.adjustments?.realized[0], 2);
     assert.equal(data.variation.realized[0], 67);
   });
+  it("uses the standard layout: five bands and one section per account group", () => {
+    const cell = (v: number) => months(v);
+    const leaf = (id: string, code: string, v: number) => ({ id, level: 2, code, name: id, type: "saida" as const, months: cell(v), children: [] });
+    const tree = [{ id: "g2", level: 0, code: "2", name: "Despesas", type: "saida" as const, months: cell(-30), children: [
+      { id: "s2", level: 1, code: "2.2", name: "Sub B", type: "entrada" as const, months: cell(-20), children: [leaf("b", "2.2.1", -20)] },
+      { id: "s1", level: 1, code: "2.1", name: "Sub A", type: "entrada" as const, months: cell(-10), children: [leaf("a", "2.1.1", -10)] },
+    ] }];
+    const data = cashSnapshotReport(tree, summary, 10, 2026, false);
+    assert.deepEqual(data.blocks.map(b => b.key), ["in", "out", "inv", "fin", "tr"]);
+    const out = data.blocks.find(b => b.key === "out")!;
+    assert.equal(out.groups.length, 1);
+    assert.equal(out.groups[0].name, "Despesas");
+    assert.deepEqual(out.groups[0].accounts.map(a => a.code), ["2.1.1", "2.2.1"]);
+    assert.equal(out.groups[0].totals.realized[0], -30);
+    assert.equal(out.totals.realized[0], -40);
+  });
 });
