@@ -12,19 +12,23 @@ const values = (months: MonthCell[], sign = 1): PR => ({
 });
 /** Presentation only: the completed cash snapshot remains the source of balances and flows. */
 export function cashSnapshotReport(tree: CashflowNode[], summary: CashSummary, initial: number | null, year: number, isLoading: boolean): CashflowReportData {
-  const groups = (type: "entrada" | "saida") => tree.filter(n => n.type === type).flatMap(root => {
-    const sections = root.children.length ? root.children : [root];
-    return sections.map(section => ({
-      code: section.id, name: section === root ? root.name : `${root.name} — ${section.name}`,
-      totals: values(section.months),
-      accounts: section.children.map(a => ({ code: a.code, name: a.name, values: values(a.months) })),
-    }));
-  });
+  // Same shape as the standard flow: one section per account group, with its accounts listed directly below.
+  const leaves = (node: CashflowNode): CashflowNode[] => node.children.length ? node.children.flatMap(leaves) : node.level === 0 ? [] : [node];
+  const groups = (type: "entrada" | "saida") => tree.filter(n => n.type === type).map(root => ({
+    code: root.id, name: root.name, totals: values(root.months),
+    accounts: leaves(root)
+      .sort((a, b) => a.code.localeCompare(b.code, "pt-BR", { numeric: true }))
+      .map(a => ({ code: a.code, name: a.name, values: values(a.months) })),
+  }));
   const shareholders = values(summary.shareholders);
+  const empty = (key: string, label: string): CFBlock => ({ key, label, groups: [], totals: emptyPR() });
+  // Transfers between the company's own accounts and investments do not move Bling cash, so their bands stay empty.
   const blocks: CFBlock[] = [
     { key: "in", label: "Recebimentos", groups: groups("entrada"), totals: values(summary.inflow) },
     { key: "out", label: "Pagamentos", groups: groups("saida"), totals: values(summary.outflow, -1) },
+    empty("inv", "Investimentos"),
     { key: "fin", label: "Aportes / Movimentações dos sócios", groups: [{ code: "shareholders", name: "Aportes / Movimentações dos sócios", accounts: [], totals: shareholders }], totals: shareholders },
+    empty("tr", "Transferências"),
   ];
   return {
     blocks, other: emptyPR(), hasOther: false, variation: values(summary.variation),
