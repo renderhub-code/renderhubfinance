@@ -1,4 +1,4 @@
-import { useState, Fragment, type CSSProperties } from "react";
+import { useState, Fragment, type ReactNode, type CSSProperties } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Minus, ChevronsDownUp, ChevronsUpDown, Settings2 } from "lucide-react";
@@ -11,6 +11,7 @@ import { useCompanyStore } from "@/lib/company-store";
 import { useFinEdit } from "@/os/acessos";
 import { MatrixSkeleton } from "@/components/skeletons";
 import { useCashFlowWithOpening } from "@/lib/cashflow-padrao";
+import type { CashflowReportData } from "@/lib/cashflow-report";
 import { useFinancialStore } from "@/lib/financial-store";
 import { useCompanies } from "@/lib/queries";
 import { deltaOf, parseBRL, type PR } from "@/lib/cashflow-blocks";
@@ -148,9 +149,8 @@ function Kpi({ label, color, realized, expected, hint, valueColor }: { label: st
 }
 
 export function FluxoCaixaPadrao() {
-  const { blocks, other, hasOther, variation, opening, closing, byCompany, year, isLoading, initialBalance: initial, openingLoading } =
-    useCashFlowWithOpening();
-  const { data: companies } = useCompanies();
+  const data = useCashFlowWithOpening();
+  const { year, initialBalance: initial, openingLoading } = data;
   const companyId = useCompanyStore((s) => s.activeCompanyId);
   const canEdit = useFinEdit("fin.fluxo");
   const queryClient = useQueryClient();
@@ -172,6 +172,34 @@ export function FluxoCaixaPadrao() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  return <FluxoCaixaRelatorio data={data} controls={<>
+        {companyId && canEdit && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setOpeningInput(initial == null ? "" : initial.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+              setEditOpening(true);
+            }}
+          >
+            <Settings2 className="size-4 mr-2" />Saldo inicial
+          </Button>
+        )}
+      <Dialog open={editOpening} onOpenChange={setEditOpening}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Saldo inicial em caixa — 01/01/{year}</DialogTitle></DialogHeader>
+          <label htmlFor="padrao-cash-opening" className="text-sm">Saldo em reais (ex.: 119.444,10)</label>
+          <Input id="padrao-cash-opening" inputMode="decimal" value={openingInput} onChange={(e) => setOpeningInput(e.target.value)} />
+          <Button onClick={() => saveOpening.mutate()} disabled={saveOpening.isPending}>Salvar saldo</Button>
+        </DialogContent>
+      </Dialog>
+
+</>} notice={!openingLoading && initial == null ? <p className="text-xs text-muted-foreground mt-1">Saldo inicial de 01/01/{year} não informado: o saldo parte de zero.</p> : null} />;
+}
+
+export function FluxoCaixaRelatorio({ data, controls, notice }: { data: CashflowReportData; controls?: ReactNode; notice?: ReactNode }) {
+  const { blocks, other, hasOther, variation, opening, closing, byCompany, year, isLoading, adjustments } = data;
+  const { data: companies } = useCompanies();
   const coName = new Map((companies ?? []).map((c) => [c.id, c.name]));
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const allGroups = blocks.flatMap((b) => b.groups.map((g) => g.code));
@@ -214,10 +242,10 @@ export function FluxoCaixaPadrao() {
           style={style}
         >
           {onToggle ? (
-            <button type="button" onClick={onToggle} className="inline-flex items-center gap-1.5 uppercase" aria-label={open ? "Recolher" : "Expandir"}>
+            <Button variant="ghost" size="sm" onClick={onToggle} className="h-auto p-0 inline-flex items-center gap-1.5 uppercase" aria-label={open ? "Recolher" : "Expandir"}>
               {open ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               {label}
-            </button>
+            </Button>
           ) : label}
         </td>
         <Cells v={v} balance={balance} closingTotal={closingTotal} strong={strong} onColor={kind === "balance" || kind === "band" || kind === "blockTotal"} />
@@ -229,33 +257,12 @@ export function FluxoCaixaPadrao() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Fluxo de Caixa</h1>
+          <h1 className="text-2xl font-semibold">Fluxo de Caixa</h1>
           <p className="text-sm text-muted-foreground">Relatório gerencial — previsto x realizado de {year}.</p>
-          {!openingLoading && initial == null && (
-            <p className="text-xs text-muted-foreground mt-1">Saldo inicial de 01/01/{year} não informado: o saldo parte de zero.</p>
-          )}
+          {notice}
         </div>
-        {companyId && canEdit && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setOpeningInput(initial == null ? "" : initial.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-              setEditOpening(true);
-            }}
-          >
-            <Settings2 className="size-4 mr-2" />Saldo inicial
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">{controls}</div>
       </div>
-      <Dialog open={editOpening} onOpenChange={setEditOpening}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Saldo inicial em caixa — 01/01/{year}</DialogTitle></DialogHeader>
-          <label htmlFor="padrao-cash-opening" className="text-sm">Saldo em reais (ex.: 119.444,10)</label>
-          <Input id="padrao-cash-opening" inputMode="decimal" value={openingInput} onChange={(e) => setOpeningInput(e.target.value)} />
-          <Button onClick={() => saveOpening.mutate()} disabled={saveOpening.isPending}>Salvar saldo</Button>
-        </DialogContent>
-      </Dialog>
 
       {!isLoading && (
         <>
@@ -395,8 +402,8 @@ export function FluxoCaixaPadrao() {
                               label="Fluxo de Caixa Operacional"
                               kind="balance"
                               v={{
-                                expected: blocks[0].totals.expected.map((x, i) => x + b.totals.expected[i]),
-                                realized: blocks[0].totals.realized.map((x, i) => x + b.totals.realized[i]),
+                                expected: (inB?.totals.expected ?? []).map((x, i) => x + (b.totals.expected[i] ?? 0)),
+                                realized: (inB?.totals.realized ?? []).map((x, i) => x + (b.totals.realized[i] ?? 0)),
                               }}
                             />
                           </>
@@ -407,6 +414,7 @@ export function FluxoCaixaPadrao() {
                   {hasOther && (<><Row label="" kind="spacer" v={null} /><Row label="Outras movimentações" kind="sectionTotal" v={other} /></>)}
                   <Row label="" kind="spacer" v={null} />
                   <Row label="Variação de Caixa do Período" kind="balance" v={variation} />
+                  {adjustments && [...adjustments.expected, ...adjustments.realized].some(Boolean) && <Row label="Ajustes de saldo (conciliação bancária Bling)" kind="sectionTotal" v={adjustments} />}
                   <Row label="Saldo Final em Caixa" kind="balance" v={closing} balance closingTotal={closing} />
                 </tbody>
               </table>
