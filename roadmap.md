@@ -9,6 +9,10 @@ Importação identificada por SHA-256 do arquivo e linha em `external_id`/`csv_u
 
 ## Atualizações do financeiro externo
 
+- [x] Comparar o Cockpit e as Análises da Use Noronha e da Dom Pablyto com o hub-finance-master (e06c0bba); compartilhar o desenho e manter os quadros adicionais do Bling abaixo, conforme confirmado pelo usuário. Preservados os dados e os ajustes de saldo do caixa.
+
+Conferência autenticada das duas marcas: Cockpit mensal/anual e Análises carregam com os dados reais; tela móvel de Análises sem transbordamento. Sete testes financeiros passaram. Não há identidade visual de 100%: cores, moldura do render.os e seletor global de ano foram preservados; a Use mantém os quadros extras do Bling. Nenhum dado financeiro foi importado ou alterado neste ajuste. Publicação não realizada.
+
 - [x] Comparar e copiar as atualizações financeiras de renderhub-code/hub-finance-master (main e06c0bba): visão anual do dashboard, indicadores do fluxo, análises acima de 20%, filtros por coluna, orçamento Union 2027 e aceitação de sugestões no De/Para. Preservados shell, marcas, acessos e caixa da Nortrip; DRE não reintroduzida.
 
 Validação com conta temporária limitada à Union: importação de três lançamentos, filtro e subtotal, dashboard anual, análise de +50%, orçamento salvo/reaberto/aplicado no fluxo/revertido e sugestão de De/Para aceita/reaberta. Registros e acessos de teste removidos. As outras cinco marcas permanecem sem lançamentos: código do GitHub não inclui os dados do outro banco. Publicação não realizada.
