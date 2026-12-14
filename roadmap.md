@@ -9,7 +9,7 @@ Importação identificada por SHA-256 do arquivo e linha em `external_id`/`csv_u
 
 ## Atualizações do financeiro externo
 
-- [ ] Trazer o desenho do Fluxo de Caixa do GitHub para a Use Noronha e a Dom Pablyto, sem alterar fontes, cálculos ou o restante do financeiro.
+- [x] Trazer o desenho do Fluxo de Caixa do GitHub para a Use Noronha e a Dom Pablyto, sem alterar fontes, cálculos ou o restante do financeiro.
 
 - [x] Comparar o Cockpit e as Análises da Use Noronha e da Dom Pablyto com o hub-finance-master (e06c0bba); compartilhar o desenho e manter os quadros adicionais do Bling abaixo, conforme confirmado pelo usuário. Preservados os dados e os ajustes de saldo do caixa.
 
