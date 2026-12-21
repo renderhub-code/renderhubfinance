@@ -1,0 +1,31 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Render OS",
+        "subtitle": "Grupo Render Hub",
+        "description": "Render OS is the hub for Grupo Render, built to bring your group's activity into one place on your phone.\n\nOpen the app and land on the Grupo Render Hub home screen, designed with smooth animations, soft gradients, and tactile haptic feedback so everything feels responsive in your hand.\n\nStay in the loop with notifications that keep you connected to what matters. Your sign-in details are kept protected using secure on-device storage, and your preferences are remembered between sessions.\n\nQuick actions from your home screen icon take you where you want to go faster.\n\nDownload Render OS and step into the Grupo Render Hub.",
+        "keywords": [
+          "group",
+          "notifications",
+          "portal",
+          "workspace",
+          "team",
+          "dashboard",
+          "access"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Render OS",
+        "shortDescription": "Your gateway to the Grupo Render Hub, with notifications and secure sign-in.",
+        "fullDescription": "Render OS is the mobile hub for Grupo Render. It opens straight to the Grupo Render Hub home screen so you can reach your group's space quickly from your phone.\n\nThe interface is built for a smooth feel, with fluid animations, soft gradients, and haptic feedback that responds to your touch.\n\nNotifications help you keep up with what is happening, so you do not need to check in manually. The app also stores sign-in information in protected on-device storage and remembers your settings between visits.\n\nIf you land on a screen that does not exist, a clear message offers a single tap back to the home screen.\n\nInstall the app and open the hub whenever you need it. It is a simple way to stay connected with Grupo Render, with a clean design and dependable performance on your device."
+      }
+    }
+  }
+}
