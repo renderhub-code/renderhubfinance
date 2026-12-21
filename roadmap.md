@@ -67,3 +67,15 @@ Importados 6.775 registros nas 16 bases; 174 clientes, 656 atividades e 661 ciê
 - [ ] Cadastrar `MALVO_CLIENT_ID` e `MALVO_CLIENT_SECRET` — aguarda o usuário criar a conta no Malvo. Depois disso, conectar um banco e conferir os dados brutos com o extrato (nada foi testado contra o Malvo real).
 
 Adaptações ao render.os: sem cadastro de despesa fixa/fornecedor, esses passos viram regras; categoria do banco usa o De/Para; Use Noronha fica de fora (caixa do Bling).
+
+## Aplicativo de celular
+
+Compartilha contas, permissões e dados do render.os; cada pessoa vê só as marcas e telas liberadas para ela (resposta do usuário em 21/12/2026).
+
+- [x] Criar o aplicativo ao lado do sistema, com as cores e o R do render.os (ícone com fundo escuro, pois as lojas não aceitam ícone transparente) e a tela de abertura.
+- [x] Leituras do aplicativo no servidor: quem sou e minhas marcas (`getEu`), caixa da marca com os mesmos números do Cockpit (`getCaixa`) e lançamentos (`listLancamentos`), com testes de acesso e de caixa.
+- [ ] Entrada com a conta do render.os e troca de senha provisória — a peça de entrada do aplicativo só fica disponível na próxima mensagem; instalar com o passo do supabase-auth-expo e conferir as três leituras com uma conta real.
+- [ ] Telas: marcas liberadas (abre direto quando há só uma), caixa da marca, lançamentos e conta (sair, política de privacidade, exclusão de conta exigida pelas lojas).
+- [ ] Demais módulos no celular (agenda e atividades do Contábil, RH, IA) — a definir com o usuário.
+- [ ] Publicar o sistema antes de gerar a versão para as lojas; lojas exigem contas pagas de desenvolvedor Apple e Google.
+

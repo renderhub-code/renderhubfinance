@@ -1,0 +1,322 @@
+{
+  "apiVersion": 1,
+  "unknownEnumValue": "__unknown__",
+  "operations": [
+    {
+      "name": "getCaixa",
+      "method": "GET",
+      "path": "/api/public/app/caixa",
+      "file": "src/routes/api/public/app.caixa.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "marca": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "ano": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          }
+        },
+        "required": [
+          "marca"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "marca": {
+            "type": "string"
+          },
+          "ano": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "mesFoco": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "meses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "entradasPrevisto": {
+                  "type": "number"
+                },
+                "entradasRealizado": {
+                  "type": "number"
+                },
+                "saidasPrevisto": {
+                  "type": "number"
+                },
+                "saidasRealizado": {
+                  "type": "number"
+                },
+                "variacaoPrevisto": {
+                  "type": "number"
+                },
+                "variacaoRealizado": {
+                  "type": "number"
+                },
+                "saldoPrevisto": {
+                  "type": "number"
+                },
+                "saldoRealizado": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "entradasPrevisto",
+                "entradasRealizado",
+                "saidasPrevisto",
+                "saidasRealizado",
+                "variacaoPrevisto",
+                "variacaoRealizado",
+                "saldoPrevisto",
+                "saldoRealizado"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "saldoInicialInformado": {
+            "type": "boolean"
+          },
+          "atualizadoEm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "marca",
+          "ano",
+          "mesFoco",
+          "meses",
+          "saldoInicialInformado",
+          "atualizadoEm"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getEu",
+      "method": "GET",
+      "path": "/api/public/app/eu",
+      "file": "src/routes/api/public/app.eu.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "administrador": {
+            "type": "boolean"
+          },
+          "marcas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nome": {
+                  "type": "string"
+                },
+                "operacao": {
+                  "type": "string"
+                },
+                "setor": {
+                  "type": "string"
+                },
+                "cor": {
+                  "type": "string"
+                },
+                "iniciais": {
+                  "type": "string"
+                },
+                "caixa": {
+                  "type": "boolean"
+                },
+                "lancamentos": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "nome",
+                "operacao",
+                "setor",
+                "cor",
+                "iniciais",
+                "caixa",
+                "lancamentos"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "nome",
+          "email",
+          "administrador",
+          "marcas"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listLancamentos",
+      "method": "GET",
+      "path": "/api/public/app/lancamentos",
+      "file": "src/routes/api/public/app.lancamentos.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "marca": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "aPartirDe": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "marca"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "data": {
+                  "type": "string"
+                },
+                "vencimento": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "descricao": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "conta": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tipo": {
+                  "type": "string",
+                  "enum": [
+                    "entrada",
+                    "saida"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "previsto",
+                    "realizado",
+                    "cancelado",
+                    "atrasado"
+                  ]
+                },
+                "valor": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "data",
+                "vencimento",
+                "descricao",
+                "conta",
+                "tipo",
+                "status",
+                "valor"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "proximo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "itens",
+          "proximo"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "sources": {
+    "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
+    "src/integrations/supabase/cron-auth.ts": "sha256:18430aa4c7faff5b44c572a8a4dfa6482daa52acbea09f384b872f087e58e738",
+    "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
+    "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
+    "src/lib/api-schemas/app.ts": "sha256:09de53bc8cc5631292f539e4232ac5e7d1a56a1000a055e92f97bfeb61cf207f",
+    "src/lib/app-caixa.server.ts": "sha256:b452e92116e07a181aac0c64d93b113b0ad0f7c2bb0738b1a77de9207c1bf124",
+    "src/lib/app-caixa.ts": "sha256:b53e8e37f2054a09b8480426a675301d607d1e9199a456f90d04adfdda55feab",
+    "src/lib/app-marca.server.ts": "sha256:5e1babb87583ea3a75dd925cd831715c1fc8af6bb872f8977f708d0a47ea67d7",
+    "src/lib/banco.server.ts": "sha256:ff36e31266b63f907434a8072e92880acfd147b281e899a932d91d42e4e4afe2",
+    "src/lib/bling-rotina.server.ts": "sha256:c48210fc6ac0f49d649ebca9749a5aff107522e5282c88d8d70acafe09d382c6",
+    "src/os/app-acessos.ts": "sha256:cc94c7adba3ebb6a2cbd0682fd4700872db0d5def1cbf0ff0c3f71066a659d1a",
+    "src/os/companies.ts": "sha256:493b5a0ccec354d4402ea5a0fd06d53f2e4b05c16e858601e9fb3777ced9aaea",
+    "src/routes/api/public/app.caixa.ts": "sha256:27d3569d8480b73e63c1f67f6f291a49f72001deb3af76aa02a3aad54c322387",
+    "src/routes/api/public/app.eu.ts": "sha256:919fd21703080afdc6b6011cf898cccba02460ef0ee6a1b01df4568ff1dd30e7",
+    "src/routes/api/public/app.lancamentos.ts": "sha256:cc7c914e357e37e97248570cbc16f18a8d461540fa9ed88173a8126f4287b45c",
+    "src/routes/api/public/cron/bank-close.ts": "sha256:8a999b17b667eaf5ea68e7145a69ef9d413e70ff72e0699869bfc4e4c2df0d28",
+    "src/routes/api/public/hooks/bling-daily-import.ts": "sha256:810125821b7b4acecf1378d18633f78c30d25af6756e3cc4f0d7afedae5a47d8",
+    "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
+  }
+}

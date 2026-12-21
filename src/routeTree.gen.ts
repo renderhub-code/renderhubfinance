@@ -58,6 +58,10 @@ import { Route as AuthenticatedRhIndicadoresRouteImport } from './routes/_authen
 import { Route as AuthenticatedRhPjRouteImport } from './routes/_authenticated/rh.pj'
 import { Route as AuthenticatedRhRemuneracaoRouteImport } from './routes/_authenticated/rh.remuneracao'
 import { Route as AuthenticatedSimulacoesIdRouteImport } from './routes/_authenticated/simulacoes.$id'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicAppCaixaRouteImport } from './routes/api/public/app.caixa'
+import { Route as ApiPublicAppEuRouteImport } from './routes/api/public/app.eu'
+import { Route as ApiPublicAppLancamentosRouteImport } from './routes/api/public/app.lancamentos'
 import { Route as ApiPublicCronBankCloseRouteImport } from './routes/api/public/cron/bank-close'
 import { Route as ApiPublicHooksBlingDailyImportRouteImport } from './routes/api/public/hooks/bling-daily-import'
 
@@ -330,6 +334,26 @@ const AuthenticatedSimulacoesIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedSimulacoesRoute,
   } as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAppCaixaRoute = ApiPublicAppCaixaRouteImport.update({
+  id: '/api/public/app/caixa',
+  path: '/api/public/app/caixa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAppEuRoute = ApiPublicAppEuRouteImport.update({
+  id: '/api/public/app/eu',
+  path: '/api/public/app/eu',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAppLancamentosRoute = ApiPublicAppLancamentosRouteImport.update({
+  id: '/api/public/app/lancamentos',
+  path: '/api/public/app/lancamentos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronBankCloseRoute = ApiPublicCronBankCloseRouteImport.update({
   id: '/api/public/cron/bank-close',
   path: '/api/public/cron/bank-close',
@@ -387,10 +411,14 @@ export interface FileRoutesByFullPath {
   '/rh/pj': typeof AuthenticatedRhPjRoute
   '/rh/remuneracao': typeof AuthenticatedRhRemuneracaoRoute
   '/simulacoes/$id': typeof AuthenticatedSimulacoesIdRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/comex/': typeof AuthenticatedComexIndexRoute
   '/contabil/': typeof AuthenticatedContabilIndexRoute
   '/ia/': typeof AuthenticatedIaIndexRoute
   '/rh/': typeof AuthenticatedRhIndexRoute
+  '/api/public/app/caixa': typeof ApiPublicAppCaixaRoute
+  '/api/public/app/eu': typeof ApiPublicAppEuRoute
+  '/api/public/app/lancamentos': typeof ApiPublicAppLancamentosRoute
   '/api/public/cron/bank-close': typeof ApiPublicCronBankCloseRoute
   '/api/public/hooks/bling-daily-import': typeof ApiPublicHooksBlingDailyImportRoute
 }
@@ -439,10 +467,14 @@ export interface FileRoutesByTo {
   '/rh/pj': typeof AuthenticatedRhPjRoute
   '/rh/remuneracao': typeof AuthenticatedRhRemuneracaoRoute
   '/simulacoes/$id': typeof AuthenticatedSimulacoesIdRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/comex': typeof AuthenticatedComexIndexRoute
   '/contabil': typeof AuthenticatedContabilIndexRoute
   '/ia': typeof AuthenticatedIaIndexRoute
   '/rh': typeof AuthenticatedRhIndexRoute
+  '/api/public/app/caixa': typeof ApiPublicAppCaixaRoute
+  '/api/public/app/eu': typeof ApiPublicAppEuRoute
+  '/api/public/app/lancamentos': typeof ApiPublicAppLancamentosRoute
   '/api/public/cron/bank-close': typeof ApiPublicCronBankCloseRoute
   '/api/public/hooks/bling-daily-import': typeof ApiPublicHooksBlingDailyImportRoute
 }
@@ -493,10 +525,14 @@ export interface FileRoutesById {
   '/_authenticated/rh/pj': typeof AuthenticatedRhPjRoute
   '/_authenticated/rh/remuneracao': typeof AuthenticatedRhRemuneracaoRoute
   '/_authenticated/simulacoes/$id': typeof AuthenticatedSimulacoesIdRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/_authenticated/comex/': typeof AuthenticatedComexIndexRoute
   '/_authenticated/contabil/': typeof AuthenticatedContabilIndexRoute
   '/_authenticated/ia/': typeof AuthenticatedIaIndexRoute
   '/_authenticated/rh/': typeof AuthenticatedRhIndexRoute
+  '/api/public/app/caixa': typeof ApiPublicAppCaixaRoute
+  '/api/public/app/eu': typeof ApiPublicAppEuRoute
+  '/api/public/app/lancamentos': typeof ApiPublicAppLancamentosRoute
   '/api/public/cron/bank-close': typeof ApiPublicCronBankCloseRoute
   '/api/public/hooks/bling-daily-import': typeof ApiPublicHooksBlingDailyImportRoute
 }
@@ -547,10 +583,14 @@ export interface FileRouteTypes {
     | '/rh/pj'
     | '/rh/remuneracao'
     | '/simulacoes/$id'
+    | '/api/public/version'
     | '/comex/'
     | '/contabil/'
     | '/ia/'
     | '/rh/'
+    | '/api/public/app/caixa'
+    | '/api/public/app/eu'
+    | '/api/public/app/lancamentos'
     | '/api/public/cron/bank-close'
     | '/api/public/hooks/bling-daily-import'
   fileRoutesByTo: FileRoutesByTo
@@ -599,10 +639,14 @@ export interface FileRouteTypes {
     | '/rh/pj'
     | '/rh/remuneracao'
     | '/simulacoes/$id'
+    | '/api/public/version'
     | '/comex'
     | '/contabil'
     | '/ia'
     | '/rh'
+    | '/api/public/app/caixa'
+    | '/api/public/app/eu'
+    | '/api/public/app/lancamentos'
     | '/api/public/cron/bank-close'
     | '/api/public/hooks/bling-daily-import'
   id:
@@ -652,10 +696,14 @@ export interface FileRouteTypes {
     | '/_authenticated/rh/pj'
     | '/_authenticated/rh/remuneracao'
     | '/_authenticated/simulacoes/$id'
+    | '/api/public/version'
     | '/_authenticated/comex/'
     | '/_authenticated/contabil/'
     | '/_authenticated/ia/'
     | '/_authenticated/rh/'
+    | '/api/public/app/caixa'
+    | '/api/public/app/eu'
+    | '/api/public/app/lancamentos'
     | '/api/public/cron/bank-close'
     | '/api/public/hooks/bling-daily-import'
   fileRoutesById: FileRoutesById
@@ -667,6 +715,10 @@ export interface RootRouteChildren {
   PortalRoute: typeof PortalRoute
   AgendarCodigoRoute: typeof AgendarCodigoRoute
   BlingCallbackRoute: typeof BlingCallbackRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicAppCaixaRoute: typeof ApiPublicAppCaixaRoute
+  ApiPublicAppEuRoute: typeof ApiPublicAppEuRoute
+  ApiPublicAppLancamentosRoute: typeof ApiPublicAppLancamentosRoute
   ApiPublicCronBankCloseRoute: typeof ApiPublicCronBankCloseRoute
   ApiPublicHooksBlingDailyImportRoute: typeof ApiPublicHooksBlingDailyImportRoute
 }
@@ -1016,6 +1068,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSimulacoesIdRouteImport
       parentRoute: typeof AuthenticatedSimulacoesRoute
     }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/caixa': {
+      id: '/api/public/app/caixa'
+      path: '/api/public/app/caixa'
+      fullPath: '/api/public/app/caixa'
+      preLoaderRoute: typeof ApiPublicAppCaixaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/eu': {
+      id: '/api/public/app/eu'
+      path: '/api/public/app/eu'
+      fullPath: '/api/public/app/eu'
+      preLoaderRoute: typeof ApiPublicAppEuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/lancamentos': {
+      id: '/api/public/app/lancamentos'
+      path: '/api/public/app/lancamentos'
+      fullPath: '/api/public/app/lancamentos'
+      preLoaderRoute: typeof ApiPublicAppLancamentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/bank-close': {
       id: '/api/public/cron/bank-close'
       path: '/api/public/cron/bank-close'
@@ -1160,6 +1240,10 @@ const rootRouteChildren: RootRouteChildren = {
   PortalRoute: PortalRoute,
   AgendarCodigoRoute: AgendarCodigoRoute,
   BlingCallbackRoute: BlingCallbackRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicAppCaixaRoute: ApiPublicAppCaixaRoute,
+  ApiPublicAppEuRoute: ApiPublicAppEuRoute,
+  ApiPublicAppLancamentosRoute: ApiPublicAppLancamentosRoute,
   ApiPublicCronBankCloseRoute: ApiPublicCronBankCloseRoute,
   ApiPublicHooksBlingDailyImportRoute: ApiPublicHooksBlingDailyImportRoute,
 }
