@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as PortalRouteImport } from './routes/portal'
 import { Route as AuthenticatedAnalisesRouteImport } from './routes/_authenticated/analises'
+import { Route as AuthenticatedBancoRouteImport } from './routes/_authenticated/banco'
 import { Route as AuthenticatedCentrosDeCustoRouteImport } from './routes/_authenticated/centros-de-custo'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
@@ -57,6 +58,7 @@ import { Route as AuthenticatedRhIndicadoresRouteImport } from './routes/_authen
 import { Route as AuthenticatedRhPjRouteImport } from './routes/_authenticated/rh.pj'
 import { Route as AuthenticatedRhRemuneracaoRouteImport } from './routes/_authenticated/rh.remuneracao'
 import { Route as AuthenticatedSimulacoesIdRouteImport } from './routes/_authenticated/simulacoes.$id'
+import { Route as ApiPublicCronBankCloseRouteImport } from './routes/api/public/cron/bank-close'
 import { Route as ApiPublicHooksBlingDailyImportRouteImport } from './routes/api/public/hooks/bling-daily-import'
 
 const IndexRoute = IndexRouteImport.update({
@@ -81,6 +83,11 @@ const PortalRoute = PortalRouteImport.update({
 const AuthenticatedAnalisesRoute = AuthenticatedAnalisesRouteImport.update({
   id: '/analises',
   path: '/analises',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBancoRoute = AuthenticatedBancoRouteImport.update({
+  id: '/banco',
+  path: '/banco',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCentrosDeCustoRoute =
@@ -323,6 +330,11 @@ const AuthenticatedSimulacoesIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedSimulacoesRoute,
   } as any)
+const ApiPublicCronBankCloseRoute = ApiPublicCronBankCloseRouteImport.update({
+  id: '/api/public/cron/bank-close',
+  path: '/api/public/cron/bank-close',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksBlingDailyImportRoute =
   ApiPublicHooksBlingDailyImportRouteImport.update({
     id: '/api/public/hooks/bling-daily-import',
@@ -335,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/portal': typeof PortalRoute
   '/analises': typeof AuthenticatedAnalisesRoute
+  '/banco': typeof AuthenticatedBancoRoute
   '/centros-de-custo': typeof AuthenticatedCentrosDeCustoRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
@@ -378,6 +391,7 @@ export interface FileRoutesByFullPath {
   '/contabil/': typeof AuthenticatedContabilIndexRoute
   '/ia/': typeof AuthenticatedIaIndexRoute
   '/rh/': typeof AuthenticatedRhIndexRoute
+  '/api/public/cron/bank-close': typeof ApiPublicCronBankCloseRoute
   '/api/public/hooks/bling-daily-import': typeof ApiPublicHooksBlingDailyImportRoute
 }
 export interface FileRoutesByTo {
@@ -385,6 +399,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/portal': typeof PortalRoute
   '/analises': typeof AuthenticatedAnalisesRoute
+  '/banco': typeof AuthenticatedBancoRoute
   '/centros-de-custo': typeof AuthenticatedCentrosDeCustoRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
@@ -428,6 +443,7 @@ export interface FileRoutesByTo {
   '/contabil': typeof AuthenticatedContabilIndexRoute
   '/ia': typeof AuthenticatedIaIndexRoute
   '/rh': typeof AuthenticatedRhIndexRoute
+  '/api/public/cron/bank-close': typeof ApiPublicCronBankCloseRoute
   '/api/public/hooks/bling-daily-import': typeof ApiPublicHooksBlingDailyImportRoute
 }
 export interface FileRoutesById {
@@ -437,6 +453,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/portal': typeof PortalRoute
   '/_authenticated/analises': typeof AuthenticatedAnalisesRoute
+  '/_authenticated/banco': typeof AuthenticatedBancoRoute
   '/_authenticated/centros-de-custo': typeof AuthenticatedCentrosDeCustoRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
@@ -480,6 +497,7 @@ export interface FileRoutesById {
   '/_authenticated/contabil/': typeof AuthenticatedContabilIndexRoute
   '/_authenticated/ia/': typeof AuthenticatedIaIndexRoute
   '/_authenticated/rh/': typeof AuthenticatedRhIndexRoute
+  '/api/public/cron/bank-close': typeof ApiPublicCronBankCloseRoute
   '/api/public/hooks/bling-daily-import': typeof ApiPublicHooksBlingDailyImportRoute
 }
 export interface FileRouteTypes {
@@ -489,6 +507,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/portal'
     | '/analises'
+    | '/banco'
     | '/centros-de-custo'
     | '/dashboard'
     | '/financeiro'
@@ -532,6 +551,7 @@ export interface FileRouteTypes {
     | '/contabil/'
     | '/ia/'
     | '/rh/'
+    | '/api/public/cron/bank-close'
     | '/api/public/hooks/bling-daily-import'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -539,6 +559,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/portal'
     | '/analises'
+    | '/banco'
     | '/centros-de-custo'
     | '/dashboard'
     | '/financeiro'
@@ -582,6 +603,7 @@ export interface FileRouteTypes {
     | '/contabil'
     | '/ia'
     | '/rh'
+    | '/api/public/cron/bank-close'
     | '/api/public/hooks/bling-daily-import'
   id:
     | '__root__'
@@ -590,6 +612,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/portal'
     | '/_authenticated/analises'
+    | '/_authenticated/banco'
     | '/_authenticated/centros-de-custo'
     | '/_authenticated/dashboard'
     | '/_authenticated/financeiro'
@@ -633,6 +656,7 @@ export interface FileRouteTypes {
     | '/_authenticated/contabil/'
     | '/_authenticated/ia/'
     | '/_authenticated/rh/'
+    | '/api/public/cron/bank-close'
     | '/api/public/hooks/bling-daily-import'
   fileRoutesById: FileRoutesById
 }
@@ -643,6 +667,7 @@ export interface RootRouteChildren {
   PortalRoute: typeof PortalRoute
   AgendarCodigoRoute: typeof AgendarCodigoRoute
   BlingCallbackRoute: typeof BlingCallbackRoute
+  ApiPublicCronBankCloseRoute: typeof ApiPublicCronBankCloseRoute
   ApiPublicHooksBlingDailyImportRoute: typeof ApiPublicHooksBlingDailyImportRoute
 }
 
@@ -681,6 +706,13 @@ declare module '@tanstack/react-router' {
       path: '/analises'
       fullPath: '/analises'
       preLoaderRoute: typeof AuthenticatedAnalisesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/banco': {
+      id: '/_authenticated/banco'
+      path: '/banco'
+      fullPath: '/banco'
+      preLoaderRoute: typeof AuthenticatedBancoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/centros-de-custo': {
@@ -984,6 +1016,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSimulacoesIdRouteImport
       parentRoute: typeof AuthenticatedSimulacoesRoute
     }
+    '/api/public/cron/bank-close': {
+      id: '/api/public/cron/bank-close'
+      path: '/api/public/cron/bank-close'
+      fullPath: '/api/public/cron/bank-close'
+      preLoaderRoute: typeof ApiPublicCronBankCloseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/bling-daily-import': {
       id: '/api/public/hooks/bling-daily-import'
       path: '/api/public/hooks/bling-daily-import'
@@ -1025,6 +1064,7 @@ const AuthenticatedSimulacoesRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAnalisesRoute: typeof AuthenticatedAnalisesRoute
+  AuthenticatedBancoRoute: typeof AuthenticatedBancoRoute
   AuthenticatedCentrosDeCustoRoute: typeof AuthenticatedCentrosDeCustoRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
@@ -1068,6 +1108,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAnalisesRoute: AuthenticatedAnalisesRoute,
+  AuthenticatedBancoRoute: AuthenticatedBancoRoute,
   AuthenticatedCentrosDeCustoRoute: AuthenticatedCentrosDeCustoRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
@@ -1119,6 +1160,7 @@ const rootRouteChildren: RootRouteChildren = {
   PortalRoute: PortalRoute,
   AgendarCodigoRoute: AgendarCodigoRoute,
   BlingCallbackRoute: BlingCallbackRoute,
+  ApiPublicCronBankCloseRoute: ApiPublicCronBankCloseRoute,
   ApiPublicHooksBlingDailyImportRoute: ApiPublicHooksBlingDailyImportRoute,
 }
 export const routeTree = rootRouteImport

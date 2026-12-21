@@ -38,6 +38,10 @@ export const RECURSOS: Recurso[] = [
   { key: "fin.centros", label: "Centros de custo", modulo: "Financeiro", empresas: TODAS, edita: "criar e editar" },
   { key: "fin.bling", label: "Integração Bling", modulo: "Financeiro", empresas: ["noronha", "dompablyto"], edita: "conectar e sincronizar" },
 
+  // Fora do atalho "módulo Financeiro": só administradores liberam, aba por aba.
+  { key: "fin.banco", label: "Integração bancária", modulo: "Integração bancária", empresas: TODAS.filter((c) => c !== "noronha"), soAdmin: true,
+    edita: "conectar o banco, atualizar e classificar transações" },
+
   { key: "con.painel", label: "Painel", modulo: "Operacional", empresas: ["union"] },
   { key: "con.atividades", label: "Atividades", modulo: "Operacional", empresas: ["union"], edita: "abrir e atualizar atividades" },
   { key: "con.agenda", label: "Agenda de reuniões", modulo: "Operacional", empresas: ["union"] },

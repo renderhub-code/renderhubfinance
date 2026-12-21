@@ -60,3 +60,10 @@ Importados 6.775 registros nas 16 bases; 174 clientes, 656 atividades e 661 ciê
 - [x] Gravação só por administrador; janela Empresas e módulos, resumo na lista e mesmas opções em Novo usuário.
 - [x] Só as duas contas do Syer continuam administradoras; as outras 12 veem o que está marcado.
 - [ ] Conferir a janela entrando como administrador — depende de o usuário abrir Pessoas › Usuários no preview (a conta do Lovable não corresponde a nenhuma conta do app).
+
+## Integração bancária (Malvo / Open Finance)
+
+- [x] Tabelas por marca com leitura restrita à aba "Integração bancária", servidor (conexão, cópia, fechamento), tela em Financeiro e rotina agendada.
+- [ ] Cadastrar `MALVO_CLIENT_ID` e `MALVO_CLIENT_SECRET` — aguarda o usuário criar a conta no Malvo. Depois disso, conectar um banco e conferir os dados brutos com o extrato (nada foi testado contra o Malvo real).
+
+Adaptações ao render.os: sem cadastro de despesa fixa/fornecedor, esses passos viram regras; categoria do banco usa o De/Para; Use Noronha fica de fora (caixa do Bling).

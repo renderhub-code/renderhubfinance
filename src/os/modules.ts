@@ -3,7 +3,7 @@ import {
   House, Wallet, ShoppingBag, Users, Settings,
   LayoutDashboard, ArrowLeftRight, FlaskConical, ListTree, Building2, PlugZap, LineChart,
   Workflow, ListChecks, UsersRound, Tags, FileSpreadsheet, Database, Sparkles, Rocket, GraduationCap, Ship, ShieldCheck,
-  Gauge, Calculator, CalendarDays, PiggyBank, BadgeDollarSign, Grid3x3, HeartPulse, FileSignature, FolderClock, UserCog, StickyNote,
+  Gauge, Calculator, Landmark, CalendarDays, PiggyBank, BadgeDollarSign, Grid3x3, HeartPulse, FileSignature, FolderClock, UserCog, StickyNote,
 } from "lucide-react";
 import type { WorkspaceId } from "./companies";
 import type { Escopo } from "./acessos";
@@ -82,6 +82,8 @@ export const MODULES: OsModule[] = [
       { to: "/plano-de-contas", label: "Plano de contas", icon: ListTree, hideInGroup: true, perm: "fin.plano" },
       { to: "/centros-de-custo", label: "Centros de custo", icon: Building2, hideInGroup: true, perm: "fin.centros" },
       { to: "/financeiro", label: "Integração Bling", icon: PlugZap, only: ["noronha", "dompablyto"], perm: "fin.bling" },
+      // Use Noronha fica de fora: o caixa dela vem do Bling.
+      { to: "/banco", label: "Integração bancária", icon: Landmark, only: ["union", "render", "dompablyto", "nortrip", "erks", "sxpaper", "aef"], perm: "fin.banco" },
     ],
   },
   {

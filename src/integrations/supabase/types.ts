@@ -219,6 +219,290 @@ export type Database = {
           },
         ]
       }
+      bank_accounts: {
+        Row: {
+          available_credit_limit: number | null
+          balance: number | null
+          company_id: string
+          connection_id: string
+          credit_limit: number | null
+          id: string
+          lancar_desde: string
+          name: string | null
+          number: string | null
+          raw: Json | null
+          subtype: string | null
+          type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          available_credit_limit?: number | null
+          balance?: number | null
+          company_id: string
+          connection_id: string
+          credit_limit?: number | null
+          id: string
+          lancar_desde?: string
+          name?: string | null
+          number?: string | null
+          raw?: Json | null
+          subtype?: string | null
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          available_credit_limit?: number | null
+          balance?: number | null
+          company_id?: string
+          connection_id?: string
+          credit_limit?: number | null
+          id?: string
+          lancar_desde?: string
+          name?: string | null
+          number?: string | null
+          raw?: Json | null
+          subtype?: string | null
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_accounts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_accounts_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "bank_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bank_connections: {
+        Row: {
+          company_id: string
+          connector_id: string | null
+          connector_name: string | null
+          consent_expires_at: string | null
+          created_at: string
+          created_by: string | null
+          execution_status: string | null
+          id: string
+          item_id: string
+          last_close_at: string | null
+          last_close_summary: Json | null
+          last_error: string | null
+          last_sync_at: string | null
+          last_updated_at: string | null
+          raw: Json | null
+          status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          connector_id?: string | null
+          connector_name?: string | null
+          consent_expires_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          execution_status?: string | null
+          id?: string
+          item_id: string
+          last_close_at?: string | null
+          last_close_summary?: Json | null
+          last_error?: string | null
+          last_sync_at?: string | null
+          last_updated_at?: string | null
+          raw?: Json | null
+          status?: string | null
+        }
+        Update: {
+          company_id?: string
+          connector_id?: string | null
+          connector_name?: string | null
+          consent_expires_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          execution_status?: string | null
+          id?: string
+          item_id?: string
+          last_close_at?: string | null
+          last_close_summary?: Json | null
+          last_error?: string | null
+          last_sync_at?: string | null
+          last_updated_at?: string | null
+          raw?: Json | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_connections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bank_rules: {
+        Row: {
+          acao: string
+          account_id: string | null
+          bank_transaction_id: string | null
+          categoria: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          direcao: string
+          expense_id: string | null
+          fornecedor: string | null
+          id: string
+          limite_mensal: number | null
+          nota: string | null
+          padrao: string
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          account_id?: string | null
+          bank_transaction_id?: string | null
+          categoria?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          direcao?: string
+          expense_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          limite_mensal?: number | null
+          nota?: string | null
+          padrao?: string
+        }
+        Update: {
+          acao?: string
+          account_id?: string | null
+          bank_transaction_id?: string | null
+          categoria?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          direcao?: string
+          expense_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          limite_mensal?: number | null
+          nota?: string | null
+          padrao?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_rules_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_rules_bank_transaction_fkey"
+            columns: ["bank_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "bank_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_rules_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bank_transactions: {
+        Row: {
+          account_id: string
+          bill_id: string | null
+          categoria_banco: string | null
+          company_id: string
+          data: string
+          descricao: string | null
+          id: string
+          lancamento_acao: string | null
+          lancamento_motivo: string | null
+          pendente: boolean
+          raw: Json | null
+          reconciled_at: string | null
+          rule_id: string | null
+          status: string | null
+          tipo: string | null
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          bill_id?: string | null
+          categoria_banco?: string | null
+          company_id: string
+          data: string
+          descricao?: string | null
+          id: string
+          lancamento_acao?: string | null
+          lancamento_motivo?: string | null
+          pendente?: boolean
+          raw?: Json | null
+          reconciled_at?: string | null
+          rule_id?: string | null
+          status?: string | null
+          tipo?: string | null
+          valor: number
+        }
+        Update: {
+          account_id?: string
+          bill_id?: string | null
+          categoria_banco?: string | null
+          company_id?: string
+          data?: string
+          descricao?: string | null
+          id?: string
+          lancamento_acao?: string | null
+          lancamento_motivo?: string | null
+          pendente?: boolean
+          raw?: Json | null
+          reconciled_at?: string | null
+          rule_id?: string | null
+          status?: string | null
+          tipo?: string | null
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_transactions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_transactions_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "bank_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bling_oauth_states: {
         Row: {
           company_id: string | null
@@ -2152,6 +2436,9 @@ export type Database = {
           attachment_path: string | null
           bank: string | null
           bank_account: string | null
+          bank_manual_edit: boolean
+          bank_part: number | null
+          bank_transaction_id: string | null
           business_unit_id: string | null
           company_id: string
           cost_center_id: string | null
@@ -2180,6 +2467,9 @@ export type Database = {
           attachment_path?: string | null
           bank?: string | null
           bank_account?: string | null
+          bank_manual_edit?: boolean
+          bank_part?: number | null
+          bank_transaction_id?: string | null
           business_unit_id?: string | null
           company_id: string
           cost_center_id?: string | null
@@ -2207,6 +2497,9 @@ export type Database = {
           attachment_path?: string | null
           bank?: string | null
           bank_account?: string | null
+          bank_manual_edit?: boolean
+          bank_part?: number | null
+          bank_transaction_id?: string | null
           business_unit_id?: string | null
           company_id?: string
           cost_center_id?: string | null
@@ -2233,6 +2526,13 @@ export type Database = {
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_bank_transaction_id_fkey"
+            columns: ["bank_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "bank_transactions"
             referencedColumns: ["id"]
           },
           {
@@ -2345,6 +2645,10 @@ export type Database = {
           nome: string
           ultimo_acesso: string
         }[]
+      }
+      bank_aplicar_decisoes: {
+        Args: { _company: string; _rows: Json }
+        Returns: number
       }
       bootstrap_first_controller: {
         Args: Record<PropertyKey, never>
