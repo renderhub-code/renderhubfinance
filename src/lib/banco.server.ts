@@ -15,27 +15,67 @@ export class MalvoError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-export function malvoConfigurado(): boolean {
-  return !!(process.env["MALVO_CLIENT_ID"] && process.env["MALVO_CLIENT_SECRET"]);
+type Chaves = { clientId: string; clientSecret: string };
+
+/** Chaves cadastradas pelo administrador na tela; sem elas, vale o que estiver nos segredos do servidor. */
+async function chavesMalvo(): Promise<(Chaves & { origem: "sistema" | "servidor"; atualizadoEm: string | null }) | null> {
+  const { data, error } = await supabaseAdmin.from("bank_credentials")
+    .select("client_id,client_secret,updated_at").eq("provider", "malvo").maybeSingle();
+  if (error) throw new Error("Não foi possível ler as chaves do Malvo.");
+  if (data) return { clientId: data.client_id, clientSecret: data.client_secret, origem: "sistema", atualizadoEm: data.updated_at };
+  const clientId = process.env["MALVO_CLIENT_ID"];
+  const clientSecret = process.env["MALVO_CLIENT_SECRET"];
+  return clientId && clientSecret ? { clientId, clientSecret, origem: "servidor", atualizadoEm: null } : null;
+}
+
+export async function malvoConfigurado(): Promise<boolean> {
+  return (await chavesMalvo()) !== null;
+}
+
+/** Situação das chaves para a tela do administrador. Nunca devolve o Client Secret. */
+export async function situacaoChaves() {
+  const c = await chavesMalvo();
+  if (!c) return { configurado: false as const };
+  return { configurado: true as const, origem: c.origem, clientIdFinal: c.clientId.slice(-4), atualizadoEm: c.atualizadoEm };
+}
+
+async function autenticar(c: Chaves): Promise<string> {
+  const res = await fetch(`${BASE}/auth`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clientId: c.clientId, clientSecret: c.clientSecret }),
+  });
+  if (res.status === 400 || res.status === 401) throw new MalvoError("O Malvo recusou as chaves. Confira o Client ID e o Client Secret.", res.status);
+  if (!res.ok) throw new MalvoError(`O Malvo não respondeu agora (${res.status}). Tente de novo em alguns minutos.`, res.status);
+  const json = (await res.json()) as { apiKey?: string };
+  if (!json.apiKey) throw new MalvoError("O Malvo não devolveu a chave de acesso.", 502);
+  return json.apiKey;
 }
 
 // A apiKey vale 2 h; guardamos por 110 min.
 let chave: { valor: string; ate: number } | null = null;
 
+/** Confere as chaves no Malvo e só então grava. Chaves recusadas não substituem as atuais. */
+export async function salvarChaves(c: Chaves, userId: string) {
+  const valor = await autenticar(c);
+  const { error } = await supabaseAdmin.from("bank_credentials").upsert({
+    provider: "malvo", client_id: c.clientId, client_secret: c.clientSecret, updated_by: userId, updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error("Não foi possível gravar as chaves.");
+  chave = { valor, ate: Date.now() + 110 * 60_000 };
+}
+
+export async function removerChaves() {
+  const { error } = await supabaseAdmin.from("bank_credentials").delete().eq("provider", "malvo");
+  if (error) throw new Error("Não foi possível remover as chaves.");
+  chave = null;
+}
+
 async function apiKey(renovar = false): Promise<string> {
   if (!renovar && chave && chave.ate > Date.now()) return chave.valor;
-  const clientId = process.env["MALVO_CLIENT_ID"];
-  const clientSecret = process.env["MALVO_CLIENT_SECRET"];
-  if (!clientId || !clientSecret) throw new MalvoError("As chaves do Malvo ainda não foram cadastradas.", 500);
-  const res = await fetch(`${BASE}/auth`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ clientId, clientSecret }),
-  });
-  if (!res.ok) throw new MalvoError("O Malvo recusou as chaves cadastradas. Confira o Client ID e o Client Secret.", res.status);
-  const json = (await res.json()) as { apiKey?: string };
-  if (!json.apiKey) throw new MalvoError("O Malvo não devolveu a chave de acesso.", 502);
-  chave = { valor: json.apiKey, ate: Date.now() + 110 * 60_000 };
+  const c = await chavesMalvo();
+  if (!c) throw new MalvoError("As chaves do Malvo ainda não foram cadastradas.", 500);
+  chave = { valor: await autenticar(c), ate: Date.now() + 110 * 60_000 };
   return chave.valor;
 }
 

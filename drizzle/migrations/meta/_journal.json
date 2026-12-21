@@ -127,6 +127,13 @@
       "when": 1797880962536,
       "tag": "0017_integracao_bancaria_politicas_rapidas",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797886042273,
+      "tag": "0018_chaves_do_malvo",
+      "breakpoints": true
     }
   ]
 }

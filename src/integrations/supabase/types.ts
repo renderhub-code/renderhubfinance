@@ -349,6 +349,31 @@ export type Database = {
           },
         ]
       }
+      bank_credentials: {
+        Row: {
+          client_id: string
+          client_secret: string
+          provider: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          client_secret: string
+          provider: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          client_id?: string
+          client_secret?: string
+          provider?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       bank_rules: {
         Row: {
           acao: string

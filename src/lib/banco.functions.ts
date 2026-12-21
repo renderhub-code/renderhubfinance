@@ -23,7 +23,51 @@ export const bancoConfigurado = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireBanco(context, data.companyId, 1);
     const { malvoConfigurado } = await import("./banco.server");
-    return { configurado: malvoConfigurado() };
+    return { configurado: await malvoConfigurado() };
+  });
+
+/** As chaves do Malvo valem para todas as marcas: só o administrador (controller) vê a situação e altera. */
+async function requireAdmin(context: Ctx) {
+  const { data: admin, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "controller" });
+  if (error || !admin) throw new Error("Só o administrador pode alterar as chaves do Malvo.");
+}
+
+export const situacaoChavesMalvo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAdmin(context);
+    const { situacaoChaves } = await import("./banco.server");
+    return situacaoChaves();
+  });
+
+const chaves = z.object({
+  clientId: z.string().trim().min(8, "Client ID muito curto.").max(200),
+  clientSecret: z.string().trim().min(8, "Client Secret muito curto.").max(500),
+});
+
+/** Grava as chaves depois de conferi-las no Malvo. O Client Secret nunca volta para a tela. */
+export const salvarChavesMalvo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => chaves.parse(d))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { salvarChaves, MalvoError } = await import("./banco.server");
+    try {
+      await salvarChaves(data, context.userId);
+      return { ok: true as const };
+    } catch (e) {
+      if (e instanceof MalvoError) return { ok: false as const, erro: e.message };
+      throw e;
+    }
+  });
+
+export const removerChavesMalvo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAdmin(context);
+    const { removerChaves } = await import("./banco.server");
+    await removerChaves();
+    return { ok: true };
   });
 
 export const criarTokenBanco = createServerFn({ method: "POST" })

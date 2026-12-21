@@ -64,7 +64,8 @@ Importados 6.775 registros nas 16 bases; 174 clientes, 656 atividades e 661 ciê
 ## Integração bancária (Malvo / Open Finance)
 
 - [x] Tabelas por marca com leitura restrita à aba "Integração bancária", servidor (conexão, cópia, fechamento), tela em Financeiro e rotina agendada.
-- [ ] Cadastrar `MALVO_CLIENT_ID` e `MALVO_CLIENT_SECRET` — aguarda o usuário criar a conta no Malvo. Depois disso, conectar um banco e conferir os dados brutos com o extrato (nada foi testado contra o Malvo real).
+- [x] Quadro "Chaves do Malvo" na Integração bancária, só para o administrador: confere as chaves no Malvo antes de gravar; quem não é administrador não vê (conferido com usuário de teste; chaves inválidas recusadas).
+- [ ] O administrador cadastrar o Client ID e o Client Secret na tela — aguarda a conta no Malvo. Depois disso, conectar um banco e conferir os dados brutos com o extrato (nada foi testado com chaves válidas).
 
 Adaptações ao render.os: sem cadastro de despesa fixa/fornecedor, esses passos viram regras; categoria do banco usa o De/Para; Use Noronha fica de fora (caixa do Bling).
 

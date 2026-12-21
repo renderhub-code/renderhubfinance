@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Landmark, Loader2, RefreshCw, Trash2, Unplug, ListChecks, ScrollText, AlertTriangle } from "lucide-react";
+import { Landmark, Loader2, RefreshCw, Trash2, Unplug, ListChecks, ScrollText, AlertTriangle, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ import { formatBRL, formatDate } from "@/lib/format";
 import { ACAO_LABEL, ACOES, type Acao } from "@/lib/banco-fechamento";
 import {
   atualizarBanco, bancoConfigurado, classificarTransacao, criarTokenBanco, definirLancarDesde,
-  desconectarBanco, excluirRegraBanco, registrarConexaoBanco,
+  desconectarBanco, excluirRegraBanco, registrarConexaoBanco, removerChavesMalvo, salvarChavesMalvo, situacaoChavesMalvo,
 } from "@/lib/banco.functions";
 
 export const Route = createFileRoute("/_authenticated/banco")({
@@ -77,6 +77,102 @@ function BancoPage() {
   }
   if (!companyId) return <p className="py-16 text-center text-sm text-muted-foreground">Carregando…</p>;
   return <BancoEmpresa key={companyId} companyId={companyId} nome={marca.name} marcaId={marca.id} />;
+}
+
+/** Só o administrador vê: cadastra, troca ou remove as chaves do Malvo, que valem para todas as marcas. */
+function ChavesMalvo() {
+  const qc = useQueryClient();
+  const situacao = useServerFn(situacaoChavesMalvo);
+  const salvar = useServerFn(salvarChavesMalvo);
+  const remover = useServerFn(removerChavesMalvo);
+  const [aberto, setAberto] = useState(false);
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+
+  const q = useQuery({ queryKey: ["banco", "chaves"], queryFn: () => situacao() });
+  const fechar = () => { setAberto(false); setClientId(""); setClientSecret(""); };
+  const salvarM = useMutation({
+    mutationFn: () => salvar({ data: { clientId, clientSecret } }),
+    onSuccess: (r) => {
+      if (!r.ok) { toast.error(r.erro); return; }
+      toast.success("Chaves conferidas no Malvo e gravadas.");
+      fechar();
+      qc.invalidateQueries({ queryKey: ["banco"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const removerM = useMutation({
+    mutationFn: () => remover(),
+    onSuccess: () => { toast.success("Chaves removidas."); qc.invalidateQueries({ queryKey: ["banco"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const s = q.data;
+  const noSistema = s?.configurado && s.origem === "sistema";
+  return (
+    <Section icon={KeyRound} title="Chaves do Malvo">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-3 rounded-xl border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="min-w-0 text-sm">
+          {q.isLoading ? (
+            <p className="text-muted-foreground">Carregando…</p>
+          ) : q.error ? (
+            <p className="text-destructive">Não foi possível consultar as chaves.</p>
+          ) : s?.configurado ? (
+            <>
+              <p className="font-medium">Chaves cadastradas · Client ID terminado em {s.clientIdFinal}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {s.atualizadoEm ? `Atualizadas em ${dataHora(s.atualizadoEm)}. ` : "Cadastradas nos segredos do servidor. "}
+                Valem para todas as marcas. O Client Secret fica guardado e não é exibido.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-medium">Nenhuma chave cadastrada</p>
+              <p className="mt-1 text-xs text-muted-foreground">Copie o Client ID e o Client Secret no painel do Malvo. Só administradores veem este quadro.</p>
+            </>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {noSistema && (
+            <Button variant="outline" size="sm" disabled={removerM.isPending}
+              onClick={() => { if (window.confirm("Remover as chaves do Malvo? Os bancos conectados param de atualizar até novas chaves serem cadastradas.")) removerM.mutate(); }}>
+              <Trash2 className="mr-2 h-4 w-4" />Remover
+            </Button>
+          )}
+          <Button size="sm" onClick={() => setAberto(true)} disabled={q.isLoading}>
+            <KeyRound className="mr-2 h-4 w-4" />{s?.configurado ? "Trocar chaves" : "Cadastrar chaves"}
+          </Button>
+        </div>
+      </div>
+
+      <Dialog open={aberto} onOpenChange={(v) => (v ? setAberto(true) : fechar())}>
+        <DialogContent>
+          <form onSubmit={(e) => { e.preventDefault(); salvarM.mutate(); }}>
+            <DialogHeader>
+              <DialogTitle>Chaves do Malvo</DialogTitle>
+              <DialogDescription>As chaves são conferidas no Malvo antes de gravar. Se forem recusadas, nada muda.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="malvo-client-id">Client ID</Label>
+                <Input id="malvo-client-id" value={clientId} onChange={(e) => setClientId(e.target.value)} autoComplete="off" spellCheck={false} required minLength={8} maxLength={200} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="malvo-client-secret">Client Secret</Label>
+                <Input id="malvo-client-secret" type="password" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} autoComplete="new-password" required minLength={8} maxLength={500} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={fechar}>Cancelar</Button>
+              <Button type="submit" disabled={salvarM.isPending}>
+                {salvarM.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Conferir e gravar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </Section>
+  );
 }
 
 type Pendente = { id: string; data: string; descricao: string | null; valor: number; lancamento_motivo: string | null; account_id: string };
@@ -197,9 +293,10 @@ function BancoEmpresa({ companyId, nome, marcaId }: { companyId: string; nome: s
       {semChaves && (
         <div className="mb-8 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>As chaves do Malvo ainda não foram cadastradas, por isso não dá para conectar um banco. Peça ao administrador para cadastrar o Client ID e o Client Secret.</p>
+          <p>As chaves do Malvo ainda não foram cadastradas, por isso não dá para conectar um banco. {os.admin ? "Cadastre o Client ID e o Client Secret em Chaves do Malvo, logo abaixo." : "Peça ao administrador para cadastrar o Client ID e o Client Secret."}</p>
         </div>
       )}
+      {os.admin && <ChavesMalvo />}
       {painel.error && <p className="mb-6 text-sm text-destructive">Não foi possível carregar os dados bancários.</p>}
 
       <Section icon={Landmark} title="Bancos conectados">
