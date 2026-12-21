@@ -32,7 +32,8 @@
       "expo-secure-store"
     ],
     "android": {
-      "package": "app.renderos.fndj4r"
+      "package": "app.renderos.fndj4r",
+      "versionCode": 2
     }
   }
 }
