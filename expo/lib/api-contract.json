@@ -308,7 +308,7 @@
     "src/lib/app-caixa.server.ts": "sha256:b452e92116e07a181aac0c64d93b113b0ad0f7c2bb0738b1a77de9207c1bf124",
     "src/lib/app-caixa.ts": "sha256:b53e8e37f2054a09b8480426a675301d607d1e9199a456f90d04adfdda55feab",
     "src/lib/app-marca.server.ts": "sha256:5e1babb87583ea3a75dd925cd831715c1fc8af6bb872f8977f708d0a47ea67d7",
-    "src/lib/banco.server.ts": "sha256:ff36e31266b63f907434a8072e92880acfd147b281e899a932d91d42e4e4afe2",
+    "src/lib/banco.server.ts": "sha256:68ae005e58102369d37452acd25f199472bf4af3e38948802a9aa90f07ddfd6b",
     "src/lib/bling-rotina.server.ts": "sha256:c48210fc6ac0f49d649ebca9749a5aff107522e5282c88d8d70acafe09d382c6",
     "src/os/app-acessos.ts": "sha256:cc94c7adba3ebb6a2cbd0682fd4700872db0d5def1cbf0ff0c3f71066a659d1a",
     "src/os/companies.ts": "sha256:493b5a0ccec354d4402ea5a0fd06d53f2e4b05c16e858601e9fb3777ced9aaea",
